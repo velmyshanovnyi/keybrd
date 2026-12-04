@@ -20,3 +20,6 @@ crash.log
 # Середовища розробки
 .vs/
 *.user
+
+# Файл ключів з Google Cloud Console — ключі вже є в коді, сам файл у репозиторій не кладемо
+client_secret*.json
