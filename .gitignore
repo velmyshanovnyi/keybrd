@@ -6,6 +6,7 @@ dist/*
 !dist/Keybrd.exe
 !dist/version.txt
 mastery.json
+account.dat
 debug.log
 default_text_*.txt
 

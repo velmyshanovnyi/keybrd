@@ -28,6 +28,8 @@ namespace Keybrd.Pages
                 AppConfig.Changed += Sync;
                 Sync();
             };
+            Loaded += (s, e) => { CloudSync.Changed += ShowAccount; ShowAccount(); };
+            Unloaded += (s, e) => CloudSync.Changed -= ShowAccount;
             Unloaded += (s, e) =>
             {
                 ThemeManager.Changed -= Sync;
@@ -213,6 +215,53 @@ namespace Keybrd.Pages
             if (syncing || AccuracyValue == null) return;
             double v = System.Math.Round(e.NewValue);
             AppConfig.Update(c => c.UnlockAccuracy = v);
+        }
+
+        // ---------- обліковий запис ----------
+
+        private bool signingIn;
+
+        private void ShowAccount()
+        {
+            AccountSection.Visibility = CloudSync.Available ? Visibility.Visible : Visibility.Collapsed;
+            bool on = CloudSync.Enabled;
+            SignInButton.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
+            SignInButton.IsEnabled = !signingIn;
+            SyncButton.Visibility = SignOutButton.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+            SignOutButton.Visibility = GoogleAccount.SignedIn ? Visibility.Visible : Visibility.Collapsed;
+            SyncButton.IsEnabled = !CloudSync.Busy;
+            string who = GoogleAccount.SignedIn ? "Ви увійшли" + (GoogleAccount.Email.Length > 0 ? " як " + GoogleAccount.Email : "") + ". " : "";
+            AccountStatus.Text = signingIn ? "Завершіть вхід у браузері, що відкрився, і поверніться сюди."
+                : on ? who + CloudSync.Status
+                : CloudSync.Status.Length > 0 ? CloudSync.Status
+                : "Ви не увійшли: дані зберігаються лише на цьому комп’ютері.";
+        }
+
+        private void SignIn_Click(object sender, RoutedEventArgs e)
+        {
+            signingIn = true;
+            ShowAccount();
+            System.Threading.ThreadPool.QueueUserWorkItem(_ =>
+            {
+                string error = GoogleAccount.SignIn();
+                Dispatcher.BeginInvoke(new System.Action(() =>
+                {
+                    signingIn = false;
+                    ShowAccount();
+                    if (error != null) AccountStatus.Text = error;
+                    else CloudSync.SyncNow();
+                    Window.GetWindow(this)?.Activate();
+                }));
+            });
+        }
+
+        private void SyncNow_Click(object sender, RoutedEventArgs e) => CloudSync.SyncNow();
+
+        private void SignOut_Click(object sender, RoutedEventArgs e)
+        {
+            GoogleAccount.SignOut();
+            CloudSync.SignedOut();
+            ShowAccount();
         }
 
         // ---------- оновлення ----------

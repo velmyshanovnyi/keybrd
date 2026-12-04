@@ -261,6 +261,13 @@ namespace Keybrd.Core
 
         // ---------- файл ----------
 
+        /// <summary>Перечитати файл після синхронізації й повідомити всі частини програми.</summary>
+        public static void Reload()
+        {
+            Load();
+            Changed?.Invoke();
+        }
+
         public static void Load()
         {
             DataStore.Resolve();

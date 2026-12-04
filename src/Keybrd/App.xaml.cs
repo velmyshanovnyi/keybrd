@@ -21,6 +21,7 @@ namespace Keybrd
             var window = new MainWindow();
             MainWindow = window;
             window.Show();
+            CloudSync.Start();   // якщо користувач увійшов — одразу підтягнути дані з його облікового запису
         }
 
         protected override void OnExit(ExitEventArgs e)

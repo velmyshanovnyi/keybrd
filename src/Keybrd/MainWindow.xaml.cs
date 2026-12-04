@@ -33,6 +33,7 @@ namespace Keybrd
             Closing += OnClosing;
             PreviewKeyDown += OnPreviewKeyDown;
             ThemeManager.Changed += UpdateThemeButton;
+            AppConfig.Changed += UpdatePinButton;   // налаштування могли прийти з іншого пристрою
 
             UpdateThemeButton();
             UpdatePinButton();
@@ -243,6 +244,7 @@ namespace Keybrd
             }
             c.WinMaximized = WindowState == WindowState.Maximized;
             c.Save();
+            CloudSync.Flush();   // відправити останні зміни в обліковий запис
             ThemeManager.Changed -= UpdateThemeButton;
         }
     }

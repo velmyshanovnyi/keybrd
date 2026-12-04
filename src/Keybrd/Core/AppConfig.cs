@@ -19,6 +19,7 @@ namespace Keybrd.Core
         public static void Update(Action<AppConfig> change)
         {
             change(Current);
+            Current.UpdatedAt = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ");
             Current.Save();
             Changed?.Invoke();
         }
@@ -58,6 +59,22 @@ namespace Keybrd.Core
         public bool UnlockAll = false;        // відкрити всі уроки одразу
         public bool Sound = false;               // звук при помилці
         public bool CheckUpdates = true;         // при старті перевіряти нову версію на GitHub
+        /// <summary>Коли налаштування востаннє змінювали (UTC) — за цим синхронізація вирішує, чиї новіші.</summary>
+        public string UpdatedAt = "";
+        public string DebugCloudDir = "";        // прихований: папка замість Google Диска (тест синхронізації)
+
+        /// <summary>Перечитати файл після синхронізації й повідомити всі частини програми.</summary>
+        public static void Reload()
+        {
+            var old = Current;
+            Load();
+            // Приховані параметри тестів у файл не пишуться — переносимо їх з пам'яті.
+            Current.DebugLog = old.DebugLog; Current.DebugDayOffset = old.DebugDayOffset; Current.DebugEgg = old.DebugEgg;
+            Current.DebugNoWarn = old.DebugNoWarn; Current.DebugUpdateUrl = old.DebugUpdateUrl; Current.DebugCloudDir = old.DebugCloudDir;
+            ThemeManager.Apply();
+            Changed?.Invoke();
+        }
+
         public bool DebugNoWarn = false;         // прихований: не показувати попередження про розкладку Windows (знімки для README)
         public string DebugUpdateUrl = "";       // прихований: інша адреса файлу версії (тест)
         public bool StrictShift = false;         // Shift тієї ж руки — помилка
@@ -194,6 +211,8 @@ namespace Keybrd.Core
             CheckUpdates = Json.GetBool(d, "checkUpdates", CheckUpdates);
             DebugUpdateUrl = Json.GetString(d, "debugUpdateUrl", "");
             DebugNoWarn = Json.GetBool(d, "debugNoWarn", false);
+            DebugCloudDir = Json.GetString(d, "debugCloudDir", "");
+            UpdatedAt = Json.GetString(d, "updatedAt", "");
             StrictShift = Json.GetBool(d, "strictShift", StrictShift);
             FixMode = Json.GetBool(d, "fixMode", FixMode);
             TargetCpm = (int)Json.GetNumber(d, "targetCpm", TargetCpm, 60, 600);
@@ -232,6 +251,7 @@ namespace Keybrd.Core
             var result = new Dictionary<string, object>
             {
                 ["version"] = CurrentVersion,
+                ["updatedAt"] = UpdatedAt,
                 ["theme"] = Theme,
                 ["accent"] = Accent,
                 ["useMica"] = UseMica,

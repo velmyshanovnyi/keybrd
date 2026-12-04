@@ -312,6 +312,24 @@
                 </StackPanel>
             </Border>
 
+            <!-- Обліковий запис -->
+            <StackPanel x:Name="AccountSection">
+                <TextBlock Text="Обліковий запис" Style="{StaticResource SectionTitle}" Margin="0,24,0,10"/>
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="Синхронізація через Google" FontWeight="SemiBold"/>
+                        <TextBlock Text="Увійдіть, і налаштування, статистика та прогрес зберігатимуться у вашому обліковому записі Google: на будь-якому комп’ютері тренажер продовжить з того самого місця. Програма отримує доступ лише до власної прихованої папки на вашому Google Диску — інших файлів вона не бачить. Пароль вводиться в браузері на сторінці Google і до програми не потрапляє."
+                                   Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                        <TextBlock x:Name="AccountStatus" Margin="0,10,0,0" TextWrapping="Wrap"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                            <Button x:Name="SignInButton" Style="{StaticResource AccentButton}" Content="Увійти через Google" Click="SignIn_Click"/>
+                            <Button x:Name="SyncButton" Style="{StaticResource StdButton}" Content="Синхронізувати зараз" Click="SyncNow_Click"/>
+                            <Button x:Name="SignOutButton" Style="{StaticResource StdButton}" Content="Вийти" Margin="8,0,0,0" Click="SignOut_Click"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
             <!-- Оновлення -->
             <TextBlock Text="Оновлення" Style="{StaticResource SectionTitle}" Margin="0,24,0,10"/>
             <Border Style="{StaticResource Card}">

@@ -12,7 +12,7 @@
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <Product>Тренажер клавіатури</Product>
     <AssemblyTitle>Тренажер клавіатури</AssemblyTitle>
-    <Version>2.4.0</Version>
+    <Version>2.5.0</Version>
     <AutoGenerateBindingRedirects>false</AutoGenerateBindingRedirects>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
   </PropertyGroup>
@@ -29,6 +29,7 @@
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
     <!-- Озвучення тексту: частина .NET Framework, у exe нічого не додає. -->
     <Reference Include="System.Speech" />
+    <Reference Include="System.Security" />
   </ItemGroup>
 
 </Project>

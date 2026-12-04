@@ -272,6 +272,8 @@ namespace Keybrd.Core
 
         // ---------- файл ----------
 
+        public static void RaiseChanged() => Changed?.Invoke();
+
         public static void Load()
         {
             DataStore.Resolve();
