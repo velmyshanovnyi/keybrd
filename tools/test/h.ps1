@@ -31,7 +31,7 @@ $script:maps = @{
   en = BuildMap @(@($D, '`1234567890-=', '~!@#$%^&*()_+'), @($Q, 'qwertyuiop[]\', 'QWERTYUIOP{}|'), @($A, "asdfghjkl;'", 'ASDFGHJKL:"'), @($Z, 'zxcvbnm,./', 'ZXCVBNM<>?'))
 }
 $script:leftScans = @(0x29,2,3,4,5,6, 0x10,0x11,0x12,0x13,0x14, 0x1E,0x1F,0x20,0x21,0x22, 0x2C,0x2D,0x2E,0x2F,0x30)
-$script:layout = 'uk'; $script:delay = 60; $script:goodShift = $true
+$script:layout = 'uk'; $script:delay = 60; $script:goodShift = $true; $script:buffer = New-Object System.Text.StringBuilder; $script:pos = 0; $script:log = @(); $script:logLines = 0
 $script:exe = Join-Path (Split-Path (Split-Path $PSScriptRoot)) 'src\Keybrd\bin\Release\net48\Keybrd.exe'
 
 function Start-App([string]$Config, [switch]$Keep) {
