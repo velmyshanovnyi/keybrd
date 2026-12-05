@@ -269,7 +269,7 @@ namespace Keybrd.Pages
         private void ShowUpdate(System.Version found)
         {
             UpdateStatus.Text = found != null
-                ? $"Є нова версія {found} (у вас {Updater.Current}). Завантажте Keybrd.exe і замініть ним поточний файл."
+                ? $"Є нова версія {found} (у вас {Updater.Current}). Натисніть «Оновити зараз» — програма завантажить її і перезапуститься."
                 : $"У вас найновіша версія ({Updater.Current}) або немає зв’язку з GitHub.";
             DownloadButton.Visibility = found != null ? Visibility.Visible : Visibility.Collapsed;
         }
@@ -280,7 +280,8 @@ namespace Keybrd.Pages
             Updater.Check(found => Dispatcher.BeginInvoke(new System.Action(() => ShowUpdate(found))));
         }
 
-        private void Download_Click(object sender, RoutedEventArgs e) => Updater.OpenDownload();
+        private void Download_Click(object sender, RoutedEventArgs e)
+            => (Window.GetWindow(this) as MainWindow)?.InstallUpdate(s => UpdateStatus.Text = s);
         private void OpenRepo_Click(object sender, RoutedEventArgs e) => Updater.OpenRepo();
 
         private void OpenFolder_Click(object sender, RoutedEventArgs e)

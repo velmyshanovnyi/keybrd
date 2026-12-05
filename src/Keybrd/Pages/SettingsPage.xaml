@@ -337,14 +337,14 @@
                     <CheckBox x:Name="CheckUpdates" Style="{StaticResource ToggleSwitch}" Click="Option_Changed">
                         <StackPanel>
                             <TextBlock Text="Перевіряти нову версію при запуску"/>
-                            <TextBlock Text="Якщо є інтернет, програма читає з GitHub номер останньої версії і повідомляє, коли вийшла новіша. Про вас і комп’ютер нічого не надсилається; сама програма себе не оновлює."
+                            <TextBlock Text="Якщо є інтернет, програма читає з GitHub номер останньої версії і повідомляє, коли вийшла новіша. Оновлення ставиться лише після вашого натискання «Оновити»: програма завантажує новий файл, перевіряє його контрольну суму, замінює себе і перезапускається. Про вас і комп’ютер нічого не надсилається."
                                        Style="{StaticResource Muted}" TextWrapping="Wrap"/>
                         </StackPanel>
                     </CheckBox>
                     <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                         <Button Style="{StaticResource StdButton}" Content="Перевірити зараз" Click="CheckNow_Click"/>
                         <Button Style="{StaticResource StdButton}" Content="Сторінка на GitHub" Margin="8,0,0,0" Click="OpenRepo_Click"/>
-                        <Button x:Name="DownloadButton" Style="{StaticResource AccentButton}" Content="Завантажити нову версію" Margin="8,0,0,0"
+                        <Button x:Name="DownloadButton" Style="{StaticResource AccentButton}" Content="Оновити зараз" Margin="8,0,0,0"
                                 Visibility="Collapsed" Click="Download_Click"/>
                     </StackPanel>
                     <TextBlock x:Name="UpdateStatus" Style="{StaticResource Muted}" Margin="0,8,0,0" TextWrapping="Wrap"/>

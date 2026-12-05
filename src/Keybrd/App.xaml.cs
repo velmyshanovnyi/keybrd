@@ -14,6 +14,7 @@ namespace Keybrd
             DispatcherUnhandledException += OnUnhandled;
 
             AppConfig.Load();
+            Updater.CleanUp();   // прибрати попередній exe, якщо програма щойно оновилась
             StatsStore.Load();
             Mastery.Load();
             ThemeManager.Init();

@@ -138,16 +138,42 @@ namespace Keybrd
                 if (found == null) return;
                 Dispatcher.BeginInvoke(new Action(() =>
                 {
-                    string text = $"Є нова версія тренажера: {found} (у вас {Updater.Current}). Завантажте новий Keybrd.exe і замініть ним цей файл — налаштування й статистика збережуться.";
+                    string text = $"Є нова версія тренажера: {found} (у вас {Updater.Current}). Натисніть «Оновити» — програма сама завантажить її і перезапуститься; налаштування й статистика збережуться.";
                     InfoText.Text = InfoBar.Visibility == Visibility.Visible ? InfoText.Text + "\n" + text : text;
-                    InfoAction.Content = "Завантажити";
+                    InfoAction.Content = "Оновити";
                     InfoAction.Visibility = Visibility.Visible;
                     InfoBar.Visibility = Visibility.Visible;
                 }));
             });
         }
 
-        private void InfoAction_Click(object sender, RoutedEventArgs e) => Updater.OpenDownload();
+        private void InfoAction_Click(object sender, RoutedEventArgs e) => InstallUpdate(s => InfoText.Text = s);
+
+        private bool installing;
+
+        /// <summary>
+        /// Оновлення одним натисканням: завантажити нову версію, підмінити файл і перезапуститись.
+        /// show отримує рядки про хід роботи й текст помилки. Якщо сама програма оновитись не може
+        /// (папка лише для читання, немає зв'язку), відкривається сторінка завантаження.
+        /// </summary>
+        public void InstallUpdate(Action<string> show)
+        {
+            if (installing) return;
+            installing = true;
+            InfoAction.IsEnabled = false;
+            System.Threading.ThreadPool.QueueUserWorkItem(_ =>
+            {
+                string error = Updater.Install(s => Dispatcher.BeginInvoke(new Action(() => show(s))));
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (error == null) { Close(); return; }   // нову версію вже запущено: зберігаємо все й виходимо
+                    installing = false;
+                    InfoAction.IsEnabled = true;
+                    show(error + " Відкриваю сторінку завантаження.");
+                    Updater.OpenDownload();
+                }));
+            });
+        }
 
         private void InfoClose_Click(object sender, RoutedEventArgs e) => InfoBar.Visibility = Visibility.Collapsed;
 
