@@ -14,8 +14,9 @@ namespace Keybrd.Core
     public static class Updater
     {
         public const string RepoUrl = "https://github.com/velmyshanovnyi/keybrd";
-        public const string DownloadUrl = RepoUrl + "/raw/main/dist/Keybrd.exe";
-        private const string VersionUrl = "https://raw.githubusercontent.com/velmyshanovnyi/keybrd/main/dist/version.txt";
+        // Збірки лежать у GitHub Releases; ці адреси завжди ведуть на останній випуск.
+        public const string DownloadUrl = RepoUrl + "/releases/latest/download/Keybrd.exe";
+        private const string VersionUrl = RepoUrl + "/releases/latest/download/version.txt";
 
         public static Version Current
         {

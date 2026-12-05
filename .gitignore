@@ -3,7 +3,7 @@ bin/
 obj/
 # У dist зберігаються лише готовий exe і номер версії — їх завантажують з GitHub
 dist/*
-!dist/Keybrd.exe
+
 !dist/version.txt
 mastery.json
 account.dat

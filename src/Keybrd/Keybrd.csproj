@@ -30,6 +30,8 @@
     <!-- Озвучення тексту: частина .NET Framework, у exe нічого не додає. -->
     <Reference Include="System.Speech" />
     <Reference Include="System.Security" />
+    <!-- Ключі входу через Google: файл з Google Cloud Console, якщо він є в tools (у репозиторії його немає) -->
+    <EmbeddedResource Include="..\..\tools\client_secret*.json" LogicalName="Keybrd.google.json" />
   </ItemGroup>
 
 </Project>

@@ -23,8 +23,30 @@ namespace Keybrd.Core
     {
         // Ідентифікатор застосунку з Google Cloud Console (тип «Desktop app»).
         // Для програм на комп'ютері Google не вважає «секрет» таємницею: його неможливо сховати в exe.
-        public const string ClientId = "";
-        public const string ClientSecret = "";
+        // У вихідному коді ключів немає: під час збірки в exe вбудовується файл client_secret*.json
+        // з папки tools (його завантажують з Google Cloud Console; у репозиторій він не потрапляє).
+        // Хто збирає програму сам без такого файлу, отримує збірку без входу через Google.
+        public static readonly string ClientId, ClientSecret;
+
+        static GoogleAccount()
+        {
+            ClientId = ClientSecret = "";
+            try
+            {
+                using (var s = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("Keybrd.google.json"))
+                {
+                    if (s == null) return;
+                    using (var r = new StreamReader(s, Encoding.UTF8))
+                    {
+                        var root = Json.Parse(r.ReadToEnd()) as IDictionary<string, object>;
+                        var d = Json.GetObject(root, "installed");
+                        ClientId = Json.GetString(d, "client_id", "");
+                        ClientSecret = Json.GetString(d, "client_secret", "");
+                    }
+                }
+            }
+            catch { ClientId = ClientSecret = ""; }
+        }
 
         private const string Scope = "https://www.googleapis.com/auth/drive.appdata openid email";
         private const string FileName = "account.dat";

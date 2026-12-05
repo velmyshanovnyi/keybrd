@@ -1,0 +1,35 @@
+# Випуск збірки: коли в репозиторій приходить тег vX.Y.Z, GitHub сам збирає Keybrd.exe
+# і публікує його в Releases разом з version.txt.
+# Ключі входу через Google беруться із секрету репозиторію GOOGLE_CLIENT_JSON
+# (вміст файлу client_secret_*.json з Google Cloud Console); у вихідному коді їх немає.
+name: release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Google keys
+        shell: pwsh
+        env:
+          GOOGLE_CLIENT_JSON: ${{ secrets.GOOGLE_CLIENT_JSON }}
+        run: |
+          if (-not $env:GOOGLE_CLIENT_JSON) { Write-Error 'Немає секрету GOOGLE_CLIENT_JSON: збірка вийшла б без входу через Google.'; exit 1 }
+          Set-Content tools/client_secret_ci.json $env:GOOGLE_CLIENT_JSON -Encoding utf8NoBOM
+      - name: Build
+        shell: pwsh
+        run: ./build.ps1
+      - name: Check version
+        shell: pwsh
+        run: |
+          $v = Get-Content dist/version.txt -Raw
+          if ("v$v" -ne $env:GITHUB_REF_NAME) { Write-Error "Тег $env:GITHUB_REF_NAME не збігається з версією $v у проєкті."; exit 1 }
+      - name: Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME dist/Keybrd.exe dist/version.txt --title "Тренажер клавіатури $($env:GITHUB_REF_NAME.TrimStart('v'))" --generate-notes --latest
