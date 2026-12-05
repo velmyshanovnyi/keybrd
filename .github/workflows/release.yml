@@ -1,6 +1,6 @@
 # Випуск збірки: коли в репозиторій приходить тег vX.Y.Z, GitHub сам збирає Keybrd.exe
 # і публікує його в Releases разом з version.txt.
-# Ключі входу через Google беруться із секрету репозиторію GOOGLE_CLIENT_JSON
+# Ключі входу через Google беруться із секрету репозиторію GOOGLE_CLIENT_JSON (або KEYBRD)
 # (вміст файлу client_secret_*.json з Google Cloud Console); у вихідному коді їх немає.
 name: release
 on:
@@ -16,7 +16,7 @@ jobs:
       - name: Google keys
         shell: pwsh
         env:
-          GOOGLE_CLIENT_JSON: ${{ secrets.GOOGLE_CLIENT_JSON }}
+          GOOGLE_CLIENT_JSON: ${{ secrets.GOOGLE_CLIENT_JSON || secrets.KEYBRD }}
         run: |
           if (-not $env:GOOGLE_CLIENT_JSON) { Write-Error 'Немає секрету GOOGLE_CLIENT_JSON: збірка вийшла б без входу через Google.'; exit 1 }
           Set-Content tools/client_secret_ci.json $env:GOOGLE_CLIENT_JSON -Encoding utf8NoBOM
