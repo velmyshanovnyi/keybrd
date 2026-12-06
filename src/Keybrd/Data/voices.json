@@ -20,6 +20,11 @@
       "tokens": "tokens.txt",
       "mode": "codepoints",
       "sid": 0,
+      "speakers": [
+        { "sid": 0, "name": "Лада", "gender": "f" },
+        { "sid": 1, "name": "Микита", "gender": "m" },
+        { "sid": 2, "name": "Тетяна", "gender": "f" }
+      ],
       "license": "Модель Piper (MIT), дані CC0"
     },
     {
@@ -35,6 +40,9 @@
       "tokens": "tokens.txt",
       "mode": "text",
       "sid": 0,
+      "speakers": [
+        { "sid": 0, "name": "Олена", "gender": "f" }
+      ],
       "license": "Модель Coqui TTS; ліцензію не перевірено"
     }
   ]

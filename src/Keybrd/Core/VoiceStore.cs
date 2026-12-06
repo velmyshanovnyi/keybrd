@@ -11,10 +11,23 @@ using System.Text;
 namespace Keybrd.Core
 {
     /// <summary>Один нейромережевий голос зі списку voices.json.</summary>
+    /// <summary>Один диктор моделі: у кожного свій голос і стать (f — жіночий, m — чоловічий, n — нейтральний).</summary>
+    public sealed class NeuralSpeakerInfo
+    {
+        public int Sid;
+        public string Name, Gender;
+
+        public string GenderName => Gender == "m" ? "чоловічий" : Gender == "n" ? "нейтральний" : "жіночий";
+        public string Label => $"{Name} · {GenderName}";
+    }
+
     public sealed class NeuralVoiceInfo
     {
         public string Id, Lang, Title, Note, Url, Sha256, Dir, Model, Tokens, Mode, License;
         public int SizeMB, Sid;
+        public List<NeuralSpeakerInfo> Speakers = new List<NeuralSpeakerInfo>();
+
+        public NeuralSpeakerInfo Speaker(int sid) => Speakers.FirstOrDefault(s => s.Sid == sid) ?? Speakers.FirstOrDefault();
     }
 
     /// <summary>
@@ -88,6 +101,18 @@ namespace Keybrd.Core
                             Mode = Json.GetString(d, "mode", "text"), License = Json.GetString(d, "license", ""),
                             SizeMB = (int)Json.GetNumber(d, "sizeMB", 0), Sid = (int)Json.GetNumber(d, "sid", 0),
                         };
+                        if (d.TryGetValue("speakers", out var sp) && sp is List<object> speakers)
+                            foreach (var so in speakers)
+                            {
+                                var sd = so as IDictionary<string, object>;
+                                if (sd == null) continue;
+                                v.Speakers.Add(new NeuralSpeakerInfo
+                                {
+                                    Sid = (int)Json.GetNumber(sd, "sid", 0), Name = Json.GetString(sd, "name", ""),
+                                    Gender = Json.GetString(sd, "gender", "f", "f", "m", "n"),
+                                });
+                            }
+                        if (v.Speakers.Count == 0) v.Speakers.Add(new NeuralSpeakerInfo { Sid = v.Sid, Name = v.Title, Gender = "f" });
                         if (v.Id.Length > 0 && v.Url.Length > 0 && v.Model.Length > 0) list.Add(v);
                     }
                 if (list.Count == 0 || url.Length == 0) return false;

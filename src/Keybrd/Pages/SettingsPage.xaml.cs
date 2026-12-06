@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Linq;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
@@ -273,7 +274,9 @@ namespace Keybrd.Pages
             syncing = true;
             (c.VoiceStorage == "portable" ? StorePortable : StoreProfile).IsChecked = true;
             syncing = false;
-            StorePath.Text = VoiceStore.ChosenRoot;
+            // Шлях показуємо узагальнено (змінні середовища замість імені користувача); повний — у підказці.
+            StorePath.Text = c.VoiceStorage == "portable" ? @"<папка з Keybrd.exe>\voices" : @"%LOCALAPPDATA%\Keybrd\voices";
+            StorePath.ToolTip = VoiceStore.ChosenRoot;
 
             VoiceList.Children.Clear();
             var system = new RadioButton { GroupName = "NeuralVoice", Content = "Системний голос Windows", IsChecked = string.IsNullOrEmpty(c.NeuralVoice), Margin = new Thickness(0, 0, 0, 10) };
@@ -286,45 +289,69 @@ namespace Keybrd.Pages
                 var voice = v;
                 bool have = VoiceStore.IsInstalled(voice.Id);
 
-                var radio = new RadioButton { GroupName = "NeuralVoice", Content = voice.Title, IsChecked = have && c.NeuralVoice == voice.Id, IsEnabled = have && !installing };
-                radio.SetResourceReference(StyleProperty, "OptionRadio");
-                radio.Checked += (s, e) =>
-                {
-                    if (syncing || AppConfig.Current.NeuralVoice == voice.Id) return;
-                    AppConfig.Update(x => x.NeuralVoice = voice.Id);
-                    NeuralVoice.Precache(voice.Lang);
-                };
-
-                var buttons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-                Button B(string text, bool accent, RoutedEventHandler click)
+                var title = new TextBlock { Text = voice.Title, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+                Button B(Panel into, string text, bool accent, RoutedEventHandler click)
                 {
                     var b = new Button { Content = text, Margin = new Thickness(8, 0, 0, 0), IsEnabled = !installing };
                     b.SetResourceReference(StyleProperty, accent ? "AccentButton" : "StdButton");
                     b.Click += click;
-                    buttons.Children.Add(b);
+                    into.Children.Add(b);
                     return b;
                 }
-                if (have)
-                {
-                    B("Прослухати", false, (s, e) => Preview(voice));
-                    B("Видалити", false, (s, e) => RemoveVoice(voice));
-                }
-                else B("Встановити", true, (s, e) => InstallVoice(voice));
 
-                var top = new DockPanel();
+                var buttons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+                if (have) B(buttons, "Видалити", false, (s, e) => RemoveVoice(voice));
+                else B(buttons, "Встановити", true, (s, e) => InstallVoice(voice));
+                var header = new DockPanel();
                 DockPanel.SetDock(buttons, Dock.Right);
-                top.Children.Add(buttons);
-                top.Children.Add(radio);
+                header.Children.Add(buttons);
+                header.Children.Add(title);
 
                 string info = voice.Note;
                 info += (info.Length > 0 ? " " : "") + (have ? $"Встановлено, займає {VoiceStore.SizeOnDiskMB(voice.Id)} МБ." : $"Завантаження {Mb(voice)}" + (VoiceStore.RuntimeDir == null ? " плюс рушій ≈ 10 МБ." : "."));
                 if (voice.License.Length > 0) info += " Ліцензія: " + voice.License + ".";
-                var note = new TextBlock { Text = info, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(26, 2, 0, 0) };
+                var note = new TextBlock { Text = info, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 4) };
                 note.SetResourceReference(StyleProperty, "Muted");
 
-                var item = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
-                item.Children.Add(top);
+                var item = new StackPanel { Margin = new Thickness(0, 0, 0, 14) };
+                item.Children.Add(header);
                 item.Children.Add(note);
+
+                if (have)
+                {
+                    // Диктори моделі: чоловічі, жіночі, нейтральні — кожен окремою кнопкою вибору.
+                    foreach (var sp in voice.Speakers)
+                    {
+                        var speaker = sp;
+                        var radio = new RadioButton
+                        {
+                            GroupName = "NeuralVoice", Content = speaker.Label, IsEnabled = !installing,
+                            IsChecked = c.NeuralVoice == voice.Id && c.NeuralSpeaker == speaker.Sid,
+                        };
+                        radio.SetResourceReference(StyleProperty, "OptionRadio");
+                        radio.Checked += (s, e) =>
+                        {
+                            var cur = AppConfig.Current;
+                            if (syncing || (cur.NeuralVoice == voice.Id && cur.NeuralSpeaker == speaker.Sid)) return;
+                            AppConfig.Update(x => { x.NeuralVoice = voice.Id; x.NeuralSpeaker = speaker.Sid; });
+                            NeuralVoice.Precache(voice.Lang);
+                            Preview(voice, speaker.Sid);   // обрали — одразу чути
+                        };
+                        var listen = new StackPanel { Orientation = Orientation.Horizontal };
+                        B(listen, "Прослухати", false, (s, e) => Preview(voice, speaker.Sid));
+                        var row = new DockPanel { Margin = new Thickness(18, 2, 0, 2) };
+                        DockPanel.SetDock(listen, Dock.Right);
+                        row.Children.Add(listen);
+                        row.Children.Add(radio);
+                        item.Children.Add(row);
+                    }
+                }
+                else
+                {
+                    var who = new TextBlock { Text = "Диктори: " + string.Join(", ", voice.Speakers.Select(s => $"{s.Name} ({s.GenderName})")) + ".", TextWrapping = TextWrapping.Wrap };
+                    who.SetResourceReference(StyleProperty, "Muted");
+                    item.Children.Add(who);
+                }
                 VoiceList.Children.Add(item);
             }
             ShowNeuralStatus();
@@ -346,11 +373,12 @@ namespace Keybrd.Pages
                     installing = false;
                     if (error == null)
                     {
-                        AppConfig.Update(x => x.NeuralVoice = voice.Id);   // щойно встановлений голос одразу вмикається
+                        int first = voice.Speakers.Count > 0 ? voice.Speakers[0].Sid : voice.Sid;
+                        AppConfig.Update(x => { x.NeuralVoice = voice.Id; x.NeuralSpeaker = first; });   // щойно встановлений голос одразу вмикається
                         NeuralVoice.Precache(voice.Lang);
                         BuildVoices();
                         NeuralStatus.Text = $"Голос «{voice.Title}» встановлено й увімкнено.";
-                        Preview(voice);
+                        Preview(voice, first);
                     }
                     else { BuildVoices(); NeuralStatus.Text = error; }
                 }));
@@ -365,10 +393,10 @@ namespace Keybrd.Pages
             NeuralStatus.Text = $"Голос «{voice.Title}» видалено.";
         }
 
-        private void Preview(NeuralVoiceInfo voice)
+        private void Preview(NeuralVoiceInfo voice, int sid)
         {
             NeuralStatus.Text = "Готую озвучення…";
-            NeuralVoice.Speak("Привіт! Це перевірка голосу. Друкуйте, не дивлячись на клавіатуру.", voice.Id);
+            NeuralVoice.Speak("Привіт! Це перевірка голосу. Друкуйте, не дивлячись на клавіатуру.", voice.Id, sid);
         }
 
         // ---------- обліковий запис ----------

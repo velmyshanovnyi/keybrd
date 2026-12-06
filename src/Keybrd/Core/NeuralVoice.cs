@@ -23,7 +23,7 @@ namespace Keybrd.Core
         public static string Status { get; private set; } = "";
         public static event Action Changed;
 
-        private sealed class Item { public string Text, VoiceId; }
+        private sealed class Item { public string Text, VoiceId; public int Sid; }
 
         private static readonly object queueLock = new object(), helperLock = new object(), playLock = new object();
         private static readonly AutoResetEvent wake = new AutoResetEvent(false);
@@ -35,6 +35,7 @@ namespace Keybrd.Core
         private static Process helper;
         private static StreamWriter helperIn;
         private static string loadedId;
+        private static int loadedSid;
         private static readonly HashSet<string> precached = new HashSet<string>();
 
         // ---------- стан ----------
@@ -48,7 +49,15 @@ namespace Keybrd.Core
             return v != null && v.Lang == (layout == "en" ? "en" : "uk");
         }
 
-        public static string ActiveTitle => VoiceStore.Find(AppConfig.Current.NeuralVoice)?.Title;
+        public static string ActiveTitle
+        {
+            get
+            {
+                var v = VoiceStore.Find(AppConfig.Current.NeuralVoice);
+                var s = v?.Speaker(AppConfig.Current.NeuralSpeaker);
+                return v == null ? null : v.Speakers.Count > 1 ? $"{v.Title} — {s.Label}" : v.Title;
+            }
+        }
 
         private static void SetStatus(string text)
         {
@@ -66,13 +75,14 @@ namespace Keybrd.Core
         // ---------- прохання озвучити ----------
 
         /// <summary>Сказати текст; усе, що говорилось раніше, переривається.</summary>
-        public static void Speak(string text, string voiceId = null) => SpeakSequence(new[] { text }, voiceId);
+        public static void Speak(string text, string voiceId = null, int? sid = null) => SpeakSequence(new[] { text }, voiceId, sid);
 
         /// <summary>Сказати кілька фрагментів один за одним (наприклад, слово по літерах).</summary>
-        public static void SpeakSequence(IEnumerable<string> texts, string voiceId = null)
+        public static void SpeakSequence(IEnumerable<string> texts, string voiceId = null, int? sid = null)
         {
             voiceId = voiceId ?? AppConfig.Current.NeuralVoice;
-            var items = texts.Where(t => !string.IsNullOrWhiteSpace(t)).Select(t => new Item { Text = t.Trim(), VoiceId = voiceId }).ToList();
+            int speaker = sid ?? AppConfig.Current.NeuralSpeaker;
+            var items = texts.Where(t => !string.IsNullOrWhiteSpace(t)).Select(t => new Item { Text = t.Trim(), VoiceId = voiceId, Sid = speaker }).ToList();
             lock (queueLock)
             {
                 playlist = items;
@@ -109,7 +119,7 @@ namespace Keybrd.Core
                 foreach (var item in list)
                 {
                     if (gen != generation) break;
-                    string wav = Ensure(item.Text, item.VoiceId);
+                    string wav = Ensure(item.Text, item.VoiceId, item.Sid);
                     if (wav == null || gen != generation) continue;
                     Play(wav, gen);
                 }
@@ -136,9 +146,9 @@ namespace Keybrd.Core
 
         // ---------- синтез і кеш ----------
 
-        private static string CachePath(string text, NeuralVoiceInfo v)
+        private static string CachePath(string text, NeuralVoiceInfo v, int sid)
         {
-            string key = v.Id + "|" + Speed().ToString("F2", System.Globalization.CultureInfo.InvariantCulture) + "|" + text;
+            string key = v.Id + "|" + sid + "|" + Speed().ToString("F2", System.Globalization.CultureInfo.InvariantCulture) + "|" + text;
             using (var sha = SHA1.Create())
             {
                 var hash = BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(key))).Replace("-", "").ToLowerInvariant();
@@ -147,18 +157,18 @@ namespace Keybrd.Core
         }
 
         /// <summary>Шлях до WAV зі словом: з кешу або щойно синтезований. null — не вдалося.</summary>
-        public static string Ensure(string text, string voiceId)
+        public static string Ensure(string text, string voiceId, int sid)
         {
             var v = VoiceStore.Find(voiceId);
             if (v == null || !VoiceStore.IsInstalled(voiceId)) return null;
-            string path = CachePath(text, v);
+            string path = CachePath(text, v, sid);
             if (File.Exists(path)) return path;
             lock (helperLock)
             {
                 if (File.Exists(path)) return path;
                 try
                 {
-                    EnsureHelper(v);
+                    EnsureHelper(v, sid);
                     var reply = Ask(new Dictionary<string, object> { ["cmd"] = "say", ["text"] = text, ["out"] = path, ["speed"] = Speed() }, 30000);
                     if (Json.GetBool(reply, "ok", false) && File.Exists(path))
                     {
@@ -177,9 +187,9 @@ namespace Keybrd.Core
             return null;
         }
 
-        private static void EnsureHelper(NeuralVoiceInfo v)
+        private static void EnsureHelper(NeuralVoiceInfo v, int sid)
         {
-            if (helper != null && !helper.HasExited && loadedId == v.Id) return;
+            if (helper != null && !helper.HasExited && loadedId == v.Id && loadedSid == sid) return;
             if (helper == null || helper.HasExited)
             {
                 string runtime = VoiceStore.RuntimeDir;
@@ -201,10 +211,11 @@ namespace Keybrd.Core
             var reply = Ask(new Dictionary<string, object>
             {
                 ["cmd"] = "load", ["model"] = Path.Combine(dir, v.Model), ["tokens"] = Path.Combine(dir, v.Tokens),
-                ["mode"] = v.Mode, ["sid"] = v.Sid, ["threads"] = 2,
+                ["mode"] = v.Mode, ["sid"] = sid, ["threads"] = 2,
             }, 90000);
             if (!Json.GetBool(reply, "ok", false)) throw new InvalidOperationException(Json.GetString(reply, "error", "не вдалося завантажити модель"));
             loadedId = v.Id;
+            loadedSid = sid;
             SetStatus($"Голос «{v.Title}» готовий.");
         }
 
@@ -257,12 +268,13 @@ namespace Keybrd.Core
             var c = AppConfig.Current;
             if (!Active(layout)) return;
             string id = c.NeuralVoice;
-            lock (precached) { if (!precached.Add(id + "|" + Speed())) return; }
+            int sid = c.NeuralSpeaker;
+            lock (precached) { if (!precached.Add(id + "|" + sid + "|" + Speed())) return; }
             var names = LetterNames.All(layout).ToList();
             ThreadPool.QueueUserWorkItem(_ =>
             {
                 int made = 0;
-                foreach (var n in names) if (Ensure(n, id) != null) made++;
+                foreach (var n in names) if (Ensure(n, id, sid) != null) made++;
                 DebugLog.Write("PRECACHE", $"{made} з {names.Count}");
             });
         }
