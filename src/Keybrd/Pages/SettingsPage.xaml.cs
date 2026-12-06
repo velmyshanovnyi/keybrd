@@ -104,6 +104,8 @@ namespace Keybrd.Pages
             (c.Hand == "left" ? SHandLeft : c.Hand == "right" ? SHandRight : SHandBoth).IsChecked = true;
             UseFingers.IsChecked = c.UseFingers;
             SyncFingers.IsChecked = c.SyncFingers;
+            PlanetPanel.Visibility = c.Eggs ? Visibility.Visible : Visibility.Collapsed;
+            if (!c.Eggs && HandsPic.PerHand != 4) { HandsPic.PerHand = 4; PlanetEarth.IsChecked = true; }
             RefreshFingers();
             (c.SpeedUnit == "wpm" ? UnitWpm : UnitCpm).IsChecked = true;
             AccuracySlider.Value = c.UnlockAccuracy;
@@ -203,9 +205,32 @@ namespace Keybrd.Pages
         private void RefreshFingers()
         {
             BuildFingerButtons();
+            if (!picHooked) { picHooked = true; HandsPic.Changed += Pic_Changed; }
             var c = AppConfig.Current;
             var have = new System.Collections.Generic.HashSet<string>((c.Fingers ?? "").Split(','));
             foreach (var kv in fingerButtons) { kv.Value.IsChecked = have.Contains(kv.Key); kv.Value.IsEnabled = c.UseFingers; }
+            bool alien = HandsPic.PerHand != 4;
+            FingerButtonsPanel.Visibility = alien ? Visibility.Collapsed : Visibility.Visible;
+            if (!alien)
+            {
+                var all = FingerProfile.AllTokenList.ToArray();
+                for (int i = 0; i < 5; i++) { HandsPic.Set('L', i, have.Contains(all[i])); HandsPic.Set('R', i, have.Contains(all[5 + i])); }
+                HandsPic.Editable = c.UseFingers;
+                HandsPic.Opacity = c.UseFingers ? 1 : 0.5;
+            }
+            else
+            {
+                HandsPic.Editable = true; HandsPic.Opacity = 1;
+                string[] names;
+                switch (HandsPic.PerHand)
+                {
+                    case 5: names = new[] { "хвостик", "мізинець", "безіменний", "середній", "вказівний" }; break;
+                    case 6: names = new[] { "кільце", "хвостик", "мізинець", "безіменний", "середній", "вказівний" }; break;
+                    default: names = new[] { "кільце", "хвостик", "мізинець", "безіменний", "середній", "вказівний", "провідник" }; break;
+                }
+                FingerSummary.Text = "Це жарт: на тренування не впливає, а розкладка підсвічена за кількістю пальців. Пальці лівої руки від краю: " + string.Join(", ", names) + " і великий; права — дзеркально.";
+                return;
+            }
 
             if (!c.UseFingers) FingerSummary.Text = "Увімкніть перемикач і позначте пальці, які у вас є.";
             else if (!FingerProfile.Active) FingerSummary.Text = "Позначено всі вісім пальців: розподіл клавіш звичайний. Зніміть позначку з пальців, яких у вас немає.";
@@ -214,6 +239,32 @@ namespace Keybrd.Pages
                 var lines = FingerProfile.Summary(c.Layout).Select(kv => $"{kv.Key}: {kv.Value}");
                 FingerSummary.Text = "Клавіші розподілено так (" + KeyboardLayout.ShortName(c.Layout) + "):\n" + string.Join("\n", lines);
             }
+        }
+
+        private void Planet_Click(object sender, RoutedEventArgs e)
+        {
+            if (HandsPic == null || FingerSummary == null) return;
+            PlanetChanged(sender);
+        }
+
+        private void PlanetChanged(object sender)
+        {
+            HandsPic.PerHand = int.Parse((string)((FrameworkElement)sender).Tag);
+            HandsPic.Height = HandsPic.PerHand > 4 ? 235 : 150;
+
+            RefreshFingers();
+        }
+
+        private bool picHooked;
+        private void Pic_Changed()
+        {
+            if (HandsPic.PerHand != 4) return;   // у жартівливих планетах нічого не зберігається
+            var all = FingerProfile.AllTokenList.ToArray();
+            var have = new System.Collections.Generic.HashSet<string>();
+            for (int i = 0; i < 5; i++) { if (HandsPic.Get('L', i)) have.Add(all[i]); if (HandsPic.Get('R', i)) have.Add(all[5 + i]); }
+            if (!have.Any(t => t != "LT" && t != "RT")) { RefreshFingers(); FingerSummary.Text = "Має лишитися хоча б один палець, крім великого."; return; }
+            string value = string.Join(",", all.Where(have.Contains));
+            if (AppConfig.Current.Fingers != value) AppConfig.Update(c => c.Fingers = value);
         }
 
         private void Finger_Click(object sender, RoutedEventArgs e)
