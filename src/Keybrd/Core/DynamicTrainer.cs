@@ -48,11 +48,26 @@ namespace Keybrd.Core
         public static string UnlockKey(string layout) => AppConfig.Current.Hand == "both" ? layout : layout + ":" + AppConfig.Current.Hand;
 
         /// <summary>Слова словника, які можна набрати відкритим набором: у режимі однієї руки — лише її літерами.</summary>
+        private static readonly Dictionary<string, string[]> HandOrderedCache = new Dictionary<string, string[]>();
+
         public static string[] OrderedFor(string layout)
         {
-            if (AppConfig.Current.Hand == "both") return Ordered(layout);
+            string hand = AppConfig.Current.Hand;
+            if (hand == "both") return Ordered(layout);
+            string key = layout + ":" + hand;
+            if (HandOrderedCache.TryGetValue(key, out var cached)) return cached;
+
+            // Однією рукою: слова звичайного словника з її літер плюс окремий великий словник форм слів лише з цих літер.
             string order = LetterOrder(layout);
-            return Ordered(layout).Where(w => w.All(c => order.IndexOf(c) >= 0)).ToArray();
+            var m = LanguageModel.For(layout);
+            var list = Ordered(layout).Concat(m.HandWords)
+                .Where(w => w.Length >= 2 && w.All(c => order.IndexOf(c) >= 0))
+                .Distinct()
+                .Select(w => new { w, c = Complexity(m, layout, w) })
+                .OrderBy(x => x.c).ThenBy(x => x.w, StringComparer.Ordinal)
+                .Select(x => x.w)
+                .ToArray();
+            return HandOrderedCache[key] = list;
         }
 
         /// <summary>Після літер: крапка, кома, велика літера (Shift), знак питання, знак оклику, тире.</summary>
@@ -300,7 +315,7 @@ namespace Keybrd.Core
 
             // Слова лише з відкритих літер, від простих до складних; з новою літерою — першими.
             var gramStates = Mastery.GramsOf(layout);
-            var allowed = Ordered(layout).Where(Allowed).ToList();
+            var allowed = OrderedFor(layout).Where(Allowed).ToList();
             // Не показуємо ні вивчені слова, ні ті, що складаються з уже механічних сполучень.
             var unmastered = allowed.Where(w => !IsKnown(w, known, gramStates))
                                     .OrderBy(w => fresh.Length > 0 && w.Any(c => fresh.IndexOf(c) >= 0) ? 0 : 1)
@@ -394,13 +409,24 @@ namespace Keybrd.Core
             {
                 string[] w = layout == "en" ? new[] { "yes", "no", "here", "there" } : new[] { "так", "ні", "тут", "там" };
                 string[] q = layout == "en" ? new[] { "who", "what", "where", "how" } : new[] { "хто", "що", "де", "як" };
+                bool introOk = true;
+                if (AppConfig.Current.Hand != "both")
+                {
+                    // Службові слова розминки мають літери обох рук — однією рукою беремо короткі слова з її літер.
+                    var pool = allowed.Where(x => x.Length >= 2 && x.Length <= 5).Take(8).ToList();
+                    if (pool.Count >= 8) { w = pool.Take(4).ToArray(); q = pool.Skip(4).Take(4).ToArray(); } else introOk = false;
+                }
+                if (introOk)
                 switch (newest)
                 {
                     case '.': foreach (var x in w) Append(x + "."); break;
                     case ',': Append($"{w[0]}, {w[1]}, {w[2]}, {w[3]}."); Append($"{q[0]}, {q[1]}, {q[2]}, {q[3]}."); break;
                     case '?': foreach (var x in q) Append(x + "?"); break;
                     case '!': foreach (var x in w) Append(x + "!"); break;
-                    case '-': Append($"{w[0]} - {w[1]}, {w[2]} - {w[3]}."); Append($"{q[0]} - {q[1]}, {q[2]} - {q[3]}."); break;
+                    case '-':
+                        if (symbols.IndexOf(',') >= 0) { Append($"{w[0]} - {w[1]}, {w[2]} - {w[3]}."); Append($"{q[0]} - {q[1]}, {q[2]} - {q[3]}."); }
+                        else { Append($"{w[0]} - {w[1]}."); Append($"{w[2]} - {w[3]}."); Append($"{q[0]} - {q[1]}."); Append($"{q[2]} - {q[3]}."); }   // коми ще немає (однією рукою вона може бути недоступна)
+                        break;
                     default: // Shift
                         foreach (var x in w.Concat(q)) Append(char.ToUpper(x[0]) + x.Substring(1) + ".");
                         break;
@@ -448,8 +474,12 @@ namespace Keybrd.Core
                               || (letters.Length >= 8 && Rnd.NextDouble() < 0.25))
                 {
                     if (targets.Count < 3) Refill();
-                    var sentence = SentenceBuilder.Build(layout, letters, symbols, freshAll, targets,
-                        !lastFrame, w => IsKnown(w, known, gramStates), out bool frame);
+                    // Шаблони речень містять службові слова («це», «and»…), які можуть мати літери другої руки,
+                    // тому однією рукою речення не будуємо: лише слова зі словника, а крапка — після слова.
+                    bool oneHand = AppConfig.Current.Hand != "both";
+                    bool frame = false;
+                    var sentence = oneHand ? null : SentenceBuilder.Build(layout, letters, symbols, freshAll, targets,
+                        !lastFrame, w => IsKnown(w, known, gramStates), out frame);
                     if (sentence != null) { lastFrame = frame; Repeat(sentence, rep); continue; }
                     if (sentences && targets.Count > 0)
                     {
@@ -495,7 +525,7 @@ namespace Keybrd.Core
         private static List<string> AllowedWords(string layout)
         {
             string letters = Letters(layout);
-            return Ordered(layout).Where(w => w.All(c => letters.IndexOf(c) >= 0)).ToList();
+            return OrderedFor(layout).Where(w => w.All(c => letters.IndexOf(c) >= 0)).ToList();
         }
 
         /// <summary>Текст потрібної довжини: спершу обов'язкові слова, далі випадкові з набору без повторів поспіль.</summary>

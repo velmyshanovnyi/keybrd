@@ -80,13 +80,22 @@ namespace Keybrd.Core
             }
         }
 
-        private HashSet<string> lowerWords;
+        private HashSet<string> lowerWords, handSet;
+        private string[] handWords;
+
+        /// <summary>
+        /// Додаткові слова лише з літер однієї руки (для навчання однією рукою): у звичайному словнику таких слів дуже мало.
+        /// У статистику мови й ланцюг Маркова вони не входять, щоб не змінювати звичайні вправи.
+        /// </summary>
+        public string[] HandWords => handWords ?? (handWords = Load($"words_{Layout}_hand.txt"));
 
         /// <summary>Чи є таке слово у словнику (без урахування регістру).</summary>
         public bool HasWord(string lower)
         {
             if (lowerWords == null) lowerWords = new HashSet<string>(Words.Select(w => w.ToLowerInvariant()));
-            return lowerWords.Contains(lower);
+            if (lowerWords.Contains(lower)) return true;
+            if (handSet == null) handSet = new HashSet<string>(HandWords);
+            return handSet.Contains(lower);
         }
 
         private double maxBigram;
