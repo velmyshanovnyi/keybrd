@@ -196,6 +196,26 @@
                 </StackPanel>
             </Border>
 
+            <!-- Голоси -->
+            <TextBlock Text="Голоси" Style="{StaticResource SectionTitle}" Margin="0,24,0,10"/>
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Нейромережеві голоси" FontWeight="SemiBold"/>
+                    <TextBlock Text="Звучать природніше за системні й після встановлення працюють без інтернету. Голос і потрібний рушій завантажуються з інтернету один раз — коли ви натиснете «Встановити». Обраний голос озвучує слова в режимах «Голос», «Диктант» і «Наосліп»."
+                               Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                    <TextBlock Text="Де зберігати голоси" Margin="0,12,0,6"/>
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton x:Name="StoreProfile" Style="{StaticResource OptionRadio}" GroupName="VoiceStore"
+                                     Content="У профілі користувача" Checked="Store_Checked"/>
+                        <RadioButton x:Name="StorePortable" Style="{StaticResource OptionRadio}" GroupName="VoiceStore"
+                                     Content="Поруч з програмою (Portable)" Checked="Store_Checked"/>
+                    </StackPanel>
+                    <TextBlock x:Name="StorePath" Style="{StaticResource Muted}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                    <StackPanel x:Name="VoiceList" Margin="0,12,0,0"/>
+                    <TextBlock x:Name="NeuralStatus" Style="{StaticResource Muted}" Margin="0,8,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+
             <!-- Техніка і темп -->
             <TextBlock Text="Техніка і темп" Style="{StaticResource SectionTitle}" Margin="0,24,0,10"/>
             <Border Style="{StaticResource Card}">

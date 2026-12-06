@@ -126,13 +126,14 @@ namespace Keybrd.Pages
         // ---------- урок без зупинки ----------
 
         /// <summary>Уроки, де текст дописується на ходу: без зупинки, щоденне заняття, контрольний тест.</summary>
-        private bool IsEndless => lesson != null && (lesson.Kind == LessonKind.Endless || lesson.Kind == LessonKind.Daily || lesson.Kind == LessonKind.Exam);
+        private bool IsEndless => lesson != null && (lesson.Kind == LessonKind.Endless || lesson.Kind == LessonKind.Daily || lesson.Kind == LessonKind.Exam || lesson.Kind == LessonKind.Blind);
+        private bool IsBlind => lesson != null && lesson.Kind == LessonKind.Blind;
         private bool IsDaily => lesson != null && lesson.Kind == LessonKind.Daily;
         private bool IsExam => lesson != null && lesson.Kind == LessonKind.Exam;
         private bool IsDictation => lesson != null && lesson.Kind == LessonKind.Dictation;
         /// <summary>Диктант з голосом: ще не набраний текст приховано.</summary>
-        private bool Masked => IsDictation && voiceAvailable;
-        private bool VoiceOn => AppConfig.Current.Voice || IsDictation;
+        private bool Masked => (IsDictation || IsBlind) && voiceAvailable;
+        private bool VoiceOn => AppConfig.Current.Voice || IsDictation || IsBlind;
 
         // Диктант: після трьох помилок на одному місці літера відкривається.
         private int errorPos = -1, errorCount, revealPos = -1;
@@ -175,7 +176,7 @@ namespace Keybrd.Pages
                 double left = Math.Max(0, limitMs - (session?.ElapsedMs ?? 0));
                 return $"щоденне заняття · {PhaseNames[phase]} · лишилось {TypingSession.FormatTime(left)}";
             }
-            return "без зупинки · " + DynamicTrainer.Status(lesson.Layout);
+            return (IsBlind ? "наосліп · " : "без зупинки · ") + DynamicTrainer.Status(lesson.Layout);
         }
 
         /// <summary>Раз на чверть секунди: оновити залишок часу; контрольний тест зупиняється рівно за часом.</summary>
@@ -251,6 +252,7 @@ namespace Keybrd.Pages
             Egg.Reset(AppConfig.Current.DebugEgg >= 0 ? AppConfig.Current.DebugEgg : Egg.Kind + 1 + EggRnd.Next(EggView.Count - 1));
             spokenUntil = 0;
             note = null;
+            blindSpoken = -1;
             errorPos = revealPos = -1;
             errorCount = 0;
             placementSummary = null;
@@ -336,7 +338,7 @@ namespace Keybrd.Pages
         private void ScheduleBreak()
         {
             // Перерви — лише в уроці без зупинки; заняття з обмеженим часом закінчуються самі.
-            int minutes = lesson.Kind == LessonKind.Endless ? AppConfig.Current.BreakMinutes : 0;
+            int minutes = lesson.Kind == LessonKind.Endless || lesson.Kind == LessonKind.Blind ? AppConfig.Current.BreakMinutes : 0;
             nextBreakMs = minutes > 0 ? session.ElapsedMs + minutes * 60000.0 : double.MaxValue;
         }
 
@@ -402,7 +404,7 @@ namespace Keybrd.Pages
             var c = AppConfig.Current;
             double value = c.FocusMode ? 0.35 : 1;
             // Контрольний тест — без клавіатури на екрані.
-            if (IsExam && session != null && !session.Finished) value = 0;
+            if ((IsExam || (IsBlind && Masked)) && session != null && !session.Finished) value = 0;
             double hidden = 0;   // наскільки клавіатура схована: 0…1
             if (c.AutoHideKeyboard && session != null && !session.Finished && !onBreak)
             {
@@ -450,9 +452,55 @@ namespace Keybrd.Pages
         /// Озвучити наступний відрізок: до кінця речення, а якщо речень немає — чотири слова.
         /// Викликається, коли курсор доходить до ще не озвученого місця.
         /// </summary>
+        // ---------- «Наосліп»: голос називає слова по одному ----------
+
+        private int blindSpoken = -1;       // з якої позиції вже названо слово
+        private DateTime lastTabAt = DateTime.MinValue;
+
+        /// <summary>
+        /// Назвати слово, яке зараз треба набрати. Само це відбувається на початку кожного слова
+        /// (після пробілу); force (початок вправи, Tab) повторює слово, на якому стоїть курсор.
+        /// </summary>
+        private void BlindSay(bool force)
+        {
+            var text = session.Text;
+            if (text.Length == 0) return;
+            int pos = Math.Min(session.Pos, text.Length - 1);
+            int start = pos;
+            while (start > 0 && text[start - 1] != ' ') start--;
+            if (!force && (pos != start || blindSpoken == start)) return;
+            blindSpoken = start;
+            int end = text.IndexOf(' ', start);
+            if (end < 0) end = text.Length;
+            if (end <= start) return;
+            string token = text.Substring(start, end - start);
+            DebugLog.Write("BLIND", token);
+            SayToken(token);
+        }
+
+        /// <summary>
+        /// Слово голосом. Справжнє слово — як слово (з приміткою про велику літеру й знаки в кінці);
+        /// набір літер, який не є словом («аоа»), — по літерах.
+        /// </summary>
+        private void SayToken(string token)
+        {
+            string lay = session.Layout;
+            int a = 0, b = token.Length;
+            while (a < b && !(char.IsLetterOrDigit(token[a]) || token[a] == '\'')) a++;
+            while (b > a && !(char.IsLetterOrDigit(token[b - 1]) || token[b - 1] == '\'')) b--;
+            string core = token.Substring(a, b - a), trail = token.Substring(b);
+            if (core.Length == 0) { Speech.Spell(token, lay); return; }
+            if (core.Length > 1 && !LanguageModel.For(lay).HasWord(core.ToLowerInvariant())) { Speech.Spell(token, lay); return; }
+            string say = core;
+            if (char.IsUpper(core[0])) say += ", з великої";
+            foreach (char ch in trail) say += ", " + LetterNames.Name(lay, ch);
+            Speech.Say(say, lay);
+        }
+
         private void SpeakAhead(bool force)
         {
             if (!VoiceOn || session == null || session.Finished || onBreak) return;
+            if (IsBlind) { BlindSay(force); return; }
             if (!force && session.Pos < spokenUntil) return;
 
             var text = session.Text;
@@ -487,9 +535,21 @@ namespace Keybrd.Pages
                 else NewSession(true);
                 return;
             }
-            if (IsDictation && id == KeyboardLayout.Tab && !session.Finished)
+            if ((IsDictation || IsBlind) && id == KeyboardLayout.Tab && !session.Finished)
             {
-                SpeakAhead(true);   // Tab — повторити фразу від поточного місця
+                // Tab — повторити; другий Tab одразу за першим — слово по літерах.
+                bool twice = (DateTime.UtcNow - lastTabAt).TotalMilliseconds < 700;
+                lastTabAt = DateTime.UtcNow;
+                if (IsBlind && twice)
+                {
+                    var text = session.Text;
+                    int start = Math.Min(session.Pos, text.Length - 1);
+                    while (start > 0 && text[start - 1] != ' ') start--;
+                    int end = text.IndexOf(' ', start); if (end < 0) end = text.Length;
+                    DebugLog.Write("BLIND", "по літерах: " + text.Substring(start, end - start));
+                    Speech.Spell(text.Substring(start, end - start), session.Layout);
+                }
+                else SpeakAhead(true);
                 return;
             }
             if (onBreak)
@@ -556,7 +616,14 @@ namespace Keybrd.Pages
             }
             if (result == TypeResult.Ignored) return;
             Kbd.Flash(id, result != TypeResult.Wrong);
-            if (result == TypeResult.Wrong && AppConfig.Current.Sound) Sounds.Error();
+            if (result == TypeResult.Wrong && AppConfig.Current.Sound && !IsBlind) Sounds.Error();
+            if (result == TypeResult.Wrong && IsBlind)
+            {
+                // Наосліп помилку видно лише на слух: сигнал і назва літери, яку натиснуто.
+                Sounds.Error();
+                Speech.SayName(ch[0], session.Layout);
+                DebugLog.Write("BLINDERR", ch);
+            }
             if (result == TypeResult.Wrong) DebugLog.Write("ERR", $"{session.Pos}	{session.Current}");
             if (result == TypeResult.Wrong && session.FixMode)
             {
@@ -1034,6 +1101,11 @@ namespace Keybrd.Pages
                 HintText.Text = "Контрольний тест: клавіатуру й підказки приховано   ·   Esc — перервати";
                 return;
             }
+            if (Masked && IsBlind)
+            {
+                HintText.Text = "Наосліп: друкуйте на слух, не дивлячись   ·   Tab — повторити слово, Tab Tab — по літерах   ·   Esc — завершити";
+                return;
+            }
             if (Masked)
             {
                 HintText.Text = "Диктант: друкуйте на слух   ·   Tab — повторити фразу   ·   після трьох помилок літера відкриється";
@@ -1063,7 +1135,9 @@ namespace Keybrd.Pages
             if (!ok)
                 notes.Add((session.Layout == "en" ? "Розкладка Windows зараз не англійська." : "Розкладка Windows зараз не українська.")
                     + " Тренажер усе одно правильно зарахує натискання, але для звички перемкніть її (Win+Пробіл або Alt+Shift).");
-            if (IsDictation && !voiceAvailable)
+            if (IsBlind && !voiceAvailable)
+                notes.Add("Режим «Наосліп» без голосу: встановіть нейромережевий голос у налаштуваннях («Голоси») або голос у Windows, інакше текст показано як звичайно.");
+            else if (IsDictation && !voiceAvailable)
                 notes.Add(session.Layout == "en"
                     ? "Диктант без голосу: у Windows немає англійського голосу, тому текст показано як звичайно."
                     : "Диктант без голосу: у Windows немає українського голосу, тому текст показано як звичайно. Як його додати — на вкладці «Налаштування».");

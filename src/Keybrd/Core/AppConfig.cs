@@ -85,6 +85,9 @@ namespace Keybrd.Core
         public int DailyGoal = 15;               // денна ціль, хв
         public int ExamMinutes = 1;              // тривалість контрольного тесту
         public int RepeatLimit = 2;              // скільки разів те саме слово чи фраза може йти підряд (1–99)
+        public string NeuralVoice = "";          // id нейромережевого голосу; порожньо — голос Windows
+        public string VoiceStorage = "profile";  // де лежать голоси: profile (профіль користувача) | portable (поруч з програмою)
+        public string DebugVoiceManifest = "";   // прихований: адреса списку голосів для тестів
         public string LessonUk = "uk-1-1";
         public string LessonEn = "en-1-1";
 
@@ -222,6 +225,9 @@ namespace Keybrd.Core
             DailyGoal = (int)Json.GetNumber(d, "dailyGoal", DailyGoal, 1, 120);
             ExamMinutes = (int)Json.GetNumber(d, "examMinutes", ExamMinutes, 1, 30);
             RepeatLimit = (int)Json.GetNumber(d, "repeatLimit", RepeatLimit, 1, 99);
+            NeuralVoice = Json.GetString(d, "neuralVoice", "");
+            VoiceStorage = Json.GetString(d, "voiceStorage", VoiceStorage, "profile", "portable");
+            DebugVoiceManifest = Json.GetString(d, "debugVoiceManifest", "");
             CustomText = Json.GetString(d, "customText", CustomText);
             CustomPos = (int)Json.GetNumber(d, "customPos", CustomPos, 0, int.MaxValue);
 
@@ -283,6 +289,8 @@ namespace Keybrd.Core
                 ["dailyGoal"] = DailyGoal,
                 ["examMinutes"] = ExamMinutes,
                 ["repeatLimit"] = RepeatLimit,
+                ["neuralVoice"] = NeuralVoice,
+                ["voiceStorage"] = VoiceStorage,
                 ["currentLesson"] = new Dictionary<string, object> { ["uk"] = LessonUk, ["en"] = LessonEn },
                 ["customText"] = CustomText,
                 ["customPos"] = CustomPos,

@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "runtime": {
+    "version": 1,
+    "url": "https://github.com/velmyshanovnyi/keybrd/releases/latest/download/Keybrd.Voice.zip",
+    "sha256url": "https://github.com/velmyshanovnyi/keybrd/releases/latest/download/Keybrd.Voice.sha256",
+    "sizeMB": 10
+  },
+  "voices": [
+    {
+      "id": "piper-uk-medium",
+      "lang": "uk",
+      "title": "Piper · українська",
+      "note": "Чіткий голос, трохи повільніший у синтезі. Найкраще підходить для слів і літер.",
+      "sizeMB": 22,
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-uk_UA-ukrainian_tts-medium-int8.tar.bz2",
+      "sha256": "9e3e20f311e3c486d989c3d481d9537741deb7beaeed1aa63c737574498b1e75",
+      "dir": "vits-piper-uk_UA-ukrainian_tts-medium-int8",
+      "model": "uk_UA-ukrainian_tts-medium.onnx",
+      "tokens": "tokens.txt",
+      "mode": "codepoints",
+      "sid": 0,
+      "license": "Модель Piper (MIT), дані CC0"
+    },
+    {
+      "id": "coqui-uk-mai",
+      "lang": "uk",
+      "title": "Coqui · українська (mai)",
+      "note": "Швидший синтез, але більший файл. Ліцензію моделі не перевірено.",
+      "sizeMB": 64,
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-coqui-uk-mai.tar.bz2",
+      "sha256": "210845fe8e977382afe449306a2327fcd46b3668f963a264b2ab4be6579e29eb",
+      "dir": "vits-coqui-uk-mai",
+      "model": "model.onnx",
+      "tokens": "tokens.txt",
+      "mode": "text",
+      "sid": 0,
+      "license": "Модель Coqui TTS; ліцензію не перевірено"
+    }
+  ]
+}

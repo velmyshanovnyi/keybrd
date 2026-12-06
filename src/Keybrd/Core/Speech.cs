@@ -50,14 +50,27 @@ namespace Keybrd.Core
         }
 
         /// <summary>Назва голосу для мови або null, якщо такого голосу у Windows немає.</summary>
-        public static string VoiceName(string layout) => Find(layout)?.VoiceInfo.Name;
+        public static string VoiceName(string layout) => NeuralVoice.Active(layout) ? NeuralVoice.ActiveTitle : Find(layout)?.VoiceInfo.Name;
 
-        public static bool Available(string layout) => Find(layout) != null;
+        public static bool Available(string layout) => NeuralVoice.Active(layout) || Find(layout) != null;
+
+        /// <summary>Сказати назву літери чи знака (при помилці в режимі «Наосліп»).</summary>
+        public static void SayName(char c, string layout) => Say(LetterNames.Name(layout, c), layout);
+
+        /// <summary>Сказати слово по літерах.</summary>
+        public static void Spell(string token, string layout)
+        {
+            var names = LetterNames.Spell(layout, token);
+            if (names.Count == 0) return;
+            if (NeuralVoice.Active(layout)) NeuralVoice.SpeakSequence(names);
+            else Say(string.Join(", ", names), layout);
+        }
 
         /// <summary>Почати говорити текст; попереднє мовлення переривається.</summary>
         public static void Say(string text, string layout)
         {
             if (string.IsNullOrWhiteSpace(text)) return;
+            if (NeuralVoice.Active(layout)) { NeuralVoice.Speak(text); NeuralVoice.Precache(layout); return; }
             var voice = Find(layout);
             if (voice == null) return;
             try
@@ -77,6 +90,7 @@ namespace Keybrd.Core
 
         public static void Stop()
         {
+            NeuralVoice.Stop();
             try { synth?.SpeakAsyncCancelAll(); } catch { }
         }
 

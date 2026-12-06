@@ -32,4 +32,4 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create $env:GITHUB_REF_NAME dist/Keybrd.exe dist/version.txt dist/Keybrd.sha256 --title "Тренажер клавіатури $($env:GITHUB_REF_NAME.TrimStart('v'))" --generate-notes --latest
+        run: gh release create $env:GITHUB_REF_NAME dist/Keybrd.exe dist/version.txt dist/Keybrd.sha256 dist/Keybrd.Voice.zip dist/Keybrd.Voice.sha256 --title "Тренажер клавіатури $($env:GITHUB_REF_NAME.TrimStart('v'))" --generate-notes --latest

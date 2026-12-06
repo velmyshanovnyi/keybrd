@@ -76,6 +76,7 @@ namespace Keybrd.Pages
             AddRow(Course.Confusion(Layout));
             AddRow(Course.Custom(Layout));
             AddRow(Course.Dictation(Layout));
+            AddRow(Course.Blind(Layout));
             AddRow(Course.Exam(Layout));
             AddRow(Course.Placement(Layout));
 
@@ -185,6 +186,9 @@ namespace Keybrd.Pages
             DLock.Text = dyn ? DynamicSummary(l.Layout, keys.Length > 0)
                 : l.Kind == LessonKind.Daily ? Capital(StatsStore.DaySummary()) + "."
                 : l.Kind == LessonKind.Exam ? ExamSummary(l.Layout)
+                : l.Kind == LessonKind.Blind ? (Speech.Available(l.Layout)
+                    ? "Голос: " + Speech.VoiceName(l.Layout) + ". Екран у цьому режимі не потрібен: текст і клавіатуру приховано."
+                    : "Для цього режиму потрібен голос. Встановіть нейромережевий голос у налаштуваннях («Голоси») або голос у Windows.")
                 : l.Kind == LessonKind.Dictation ? (Speech.Available(l.Layout)
                     ? "Голос: " + Speech.VoiceName(l.Layout) + "."
                     : "У Windows немає голосу для цієї мови, тому диктант працюватиме як звичайна вправа. Як додати голос — на вкладці «Налаштування».")

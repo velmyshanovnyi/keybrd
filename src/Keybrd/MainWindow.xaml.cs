@@ -34,6 +34,7 @@ namespace Keybrd
             PreviewKeyDown += OnPreviewKeyDown;
             ThemeManager.Changed += UpdateThemeButton;
             AppConfig.Changed += UpdatePinButton;   // налаштування могли прийти з іншого пристрою
+            AppConfig.Changed += OnConfigChanged;
 
             UpdateThemeButton();
             UpdatePinButton();
@@ -127,6 +128,7 @@ namespace Keybrd
                 InfoBar.Visibility = Visibility.Visible;
             }
             CheckForUpdate();
+            OfferVoice();
         }
 
         /// <summary>У фоні питаємо GitHub про нову версію; якщо вона є — показуємо смужку з кнопкою.</summary>
@@ -140,6 +142,7 @@ namespace Keybrd
                 {
                     string text = $"Є нова версія тренажера: {found} (у вас {Updater.Current}). Натисніть «Оновити» — програма сама завантажить її і перезапуститься; налаштування й статистика збережуться.";
                     InfoText.Text = InfoBar.Visibility == Visibility.Visible ? InfoText.Text + "\n" + text : text;
+                    infoAction = () => InstallUpdate(s => InfoText.Text = s);
                     InfoAction.Content = "Оновити";
                     InfoAction.Visibility = Visibility.Visible;
                     InfoBar.Visibility = Visibility.Visible;
@@ -147,7 +150,57 @@ namespace Keybrd
             });
         }
 
-        private void InfoAction_Click(object sender, RoutedEventArgs e) => InstallUpdate(s => InfoText.Text = s);
+        private Action infoAction;
+        private bool voiceOffered, voiceInstalling;
+
+        private void InfoAction_Click(object sender, RoutedEventArgs e) => infoAction?.Invoke();
+
+        private void OnConfigChanged() => Dispatcher.BeginInvoke(new Action(OfferVoice));
+
+        /// <summary>
+        /// На новому комп'ютері після входу в обліковий запис з Google Диска приходить обраний голос,
+        /// якого тут ще немає: пропонуємо його встановити (одним натисканням, без налаштувань).
+        /// </summary>
+        private void OfferVoice()
+        {
+            string id = AppConfig.Current.NeuralVoice;
+            if (voiceOffered || voiceInstalling || string.IsNullOrEmpty(id)) return;
+            var v = VoiceStore.Find(id);
+            if (v == null || VoiceStore.IsInstalled(id)) return;
+            if (InfoAction.Visibility == Visibility.Visible) return;   // уже показано пропозицію оновити програму
+            voiceOffered = true;
+            InfoText.Text = $"У вашому обліковому записі обрано голос «{v.Title}», а на цьому комп’ютері його ще немає. Встановити? Потрібен інтернет, ≈ {v.SizeMB + (VoiceStore.RuntimeDir == null ? 10 : 0)} МБ.";
+            InfoAction.Content = "Встановити голос";
+            InfoAction.Visibility = Visibility.Visible;
+            InfoBar.Visibility = Visibility.Visible;
+            infoAction = () => InstallVoiceFromBar(v);
+        }
+
+        private void InstallVoiceFromBar(NeuralVoiceInfo v)
+        {
+            if (voiceInstalling) return;
+            voiceInstalling = true;
+            InfoAction.IsEnabled = false;
+            System.Threading.ThreadPool.QueueUserWorkItem(_ =>
+            {
+                string stage = "";
+                string error = VoiceStore.Install(v.Id,
+                    s => { stage = s; Dispatcher.BeginInvoke(new Action(() => InfoText.Text = s)); },
+                    p => Dispatcher.BeginInvoke(new Action(() => InfoText.Text = $"{stage} {p * 100:0}%")));
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    voiceInstalling = false;
+                    InfoAction.IsEnabled = true;
+                    if (error == null)
+                    {
+                        InfoText.Text = $"Голос «{v.Title}» встановлено.";
+                        InfoAction.Visibility = Visibility.Collapsed;
+                        NeuralVoice.Precache(v.Lang);
+                    }
+                    else InfoText.Text = error;
+                }));
+            });
+        }
 
         private bool installing;
 
@@ -272,6 +325,7 @@ namespace Keybrd
             c.Save();
             CloudSync.Flush();   // відправити останні зміни в обліковий запис
             ThemeManager.Changed -= UpdateThemeButton;
+            AppConfig.Changed -= OnConfigChanged;
         }
     }
 }

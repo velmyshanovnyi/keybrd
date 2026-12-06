@@ -28,8 +28,8 @@ namespace Keybrd.Pages
                 AppConfig.Changed += Sync;
                 Sync();
             };
-            Loaded += (s, e) => { CloudSync.Changed += ShowAccount; ShowAccount(); };
-            Unloaded += (s, e) => CloudSync.Changed -= ShowAccount;
+            Loaded += (s, e) => { CloudSync.Changed += ShowAccount; ShowAccount(); NeuralVoice.Changed += ShowNeuralStatus; BuildVoices(); VoiceStore.RefreshManifestAsync(BuildVoices); };
+            Unloaded += (s, e) => { CloudSync.Changed -= ShowAccount; NeuralVoice.Changed -= ShowNeuralStatus; };
             Unloaded += (s, e) =>
             {
                 ThemeManager.Changed -= Sync;
@@ -244,6 +244,131 @@ namespace Keybrd.Pages
             if (syncing || AccuracyValue == null) return;
             double v = System.Math.Round(e.NewValue);
             AppConfig.Update(c => c.UnlockAccuracy = v);
+        }
+
+        // ---------- нейромережеві голоси ----------
+
+        private bool installing;
+
+        private void Store_Checked(object sender, RoutedEventArgs e)
+        {
+            if (syncing) return;
+            string where = sender == StorePortable ? "portable" : "profile";
+            if (AppConfig.Current.VoiceStorage != where) AppConfig.Update(c => c.VoiceStorage = where);
+            BuildVoices();
+        }
+
+        private void ShowNeuralStatus()
+        {
+            if (installing) return;
+            NeuralStatus.Text = NeuralVoice.Status;
+        }
+
+        private static string Mb(NeuralVoiceInfo v) => v.SizeMB > 0 ? v.SizeMB + " МБ" : "";
+
+        /// <summary>Список голосів: вибір, встановлення, прослуховування, видалення.</summary>
+        private void BuildVoices()
+        {
+            var c = AppConfig.Current;
+            syncing = true;
+            (c.VoiceStorage == "portable" ? StorePortable : StoreProfile).IsChecked = true;
+            syncing = false;
+            StorePath.Text = VoiceStore.ChosenRoot;
+
+            VoiceList.Children.Clear();
+            var system = new RadioButton { GroupName = "NeuralVoice", Content = "Системний голос Windows", IsChecked = string.IsNullOrEmpty(c.NeuralVoice), Margin = new Thickness(0, 0, 0, 10) };
+            system.SetResourceReference(StyleProperty, "OptionRadio");
+            system.Checked += (s, e) => { if (!syncing && !string.IsNullOrEmpty(AppConfig.Current.NeuralVoice)) AppConfig.Update(x => x.NeuralVoice = ""); };
+            VoiceList.Children.Add(system);
+
+            foreach (var v in VoiceStore.Voices)
+            {
+                var voice = v;
+                bool have = VoiceStore.IsInstalled(voice.Id);
+
+                var radio = new RadioButton { GroupName = "NeuralVoice", Content = voice.Title, IsChecked = have && c.NeuralVoice == voice.Id, IsEnabled = have && !installing };
+                radio.SetResourceReference(StyleProperty, "OptionRadio");
+                radio.Checked += (s, e) =>
+                {
+                    if (syncing || AppConfig.Current.NeuralVoice == voice.Id) return;
+                    AppConfig.Update(x => x.NeuralVoice = voice.Id);
+                    NeuralVoice.Precache(voice.Lang);
+                };
+
+                var buttons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+                Button B(string text, bool accent, RoutedEventHandler click)
+                {
+                    var b = new Button { Content = text, Margin = new Thickness(8, 0, 0, 0), IsEnabled = !installing };
+                    b.SetResourceReference(StyleProperty, accent ? "AccentButton" : "StdButton");
+                    b.Click += click;
+                    buttons.Children.Add(b);
+                    return b;
+                }
+                if (have)
+                {
+                    B("Прослухати", false, (s, e) => Preview(voice));
+                    B("Видалити", false, (s, e) => RemoveVoice(voice));
+                }
+                else B("Встановити", true, (s, e) => InstallVoice(voice));
+
+                var top = new DockPanel();
+                DockPanel.SetDock(buttons, Dock.Right);
+                top.Children.Add(buttons);
+                top.Children.Add(radio);
+
+                string info = voice.Note;
+                info += (info.Length > 0 ? " " : "") + (have ? $"Встановлено, займає {VoiceStore.SizeOnDiskMB(voice.Id)} МБ." : $"Завантаження {Mb(voice)}" + (VoiceStore.RuntimeDir == null ? " плюс рушій ≈ 10 МБ." : "."));
+                if (voice.License.Length > 0) info += " Ліцензія: " + voice.License + ".";
+                var note = new TextBlock { Text = info, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(26, 2, 0, 0) };
+                note.SetResourceReference(StyleProperty, "Muted");
+
+                var item = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
+                item.Children.Add(top);
+                item.Children.Add(note);
+                VoiceList.Children.Add(item);
+            }
+            ShowNeuralStatus();
+        }
+
+        private void InstallVoice(NeuralVoiceInfo voice)
+        {
+            installing = true;
+            BuildVoices();
+            NeuralStatus.Text = "Починаю…";
+            System.Threading.ThreadPool.QueueUserWorkItem(_ =>
+            {
+                string stage = "";
+                string error = VoiceStore.Install(voice.Id,
+                    s => { stage = s; Dispatcher.BeginInvoke(new System.Action(() => NeuralStatus.Text = s)); },
+                    p => Dispatcher.BeginInvoke(new System.Action(() => NeuralStatus.Text = $"{stage} {p * 100:0}%")));
+                Dispatcher.BeginInvoke(new System.Action(() =>
+                {
+                    installing = false;
+                    if (error == null)
+                    {
+                        AppConfig.Update(x => x.NeuralVoice = voice.Id);   // щойно встановлений голос одразу вмикається
+                        NeuralVoice.Precache(voice.Lang);
+                        BuildVoices();
+                        NeuralStatus.Text = $"Голос «{voice.Title}» встановлено й увімкнено.";
+                        Preview(voice);
+                    }
+                    else { BuildVoices(); NeuralStatus.Text = error; }
+                }));
+            });
+        }
+
+        private void RemoveVoice(NeuralVoiceInfo voice)
+        {
+            VoiceStore.Uninstall(voice.Id);
+            if (AppConfig.Current.NeuralVoice == voice.Id) AppConfig.Update(x => x.NeuralVoice = "");
+            BuildVoices();
+            NeuralStatus.Text = $"Голос «{voice.Title}» видалено.";
+        }
+
+        private void Preview(NeuralVoiceInfo voice)
+        {
+            NeuralStatus.Text = "Готую озвучення…";
+            NeuralVoice.Speak("Привіт! Це перевірка голосу. Друкуйте, не дивлячись на клавіатуру.", voice.Id);
         }
 
         // ---------- обліковий запис ----------

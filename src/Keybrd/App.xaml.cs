@@ -27,6 +27,7 @@ namespace Keybrd
 
         protected override void OnExit(ExitEventArgs e)
         {
+            NeuralVoice.Shutdown();
             ThemeManager.Shutdown();
             base.OnExit(e);
         }

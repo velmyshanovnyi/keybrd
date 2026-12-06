@@ -7,7 +7,7 @@ using System.Text;
 
 namespace Keybrd.Core
 {
-    public enum LessonKind { Keys, Words, Capitals, Sentences, Digits, Symbols, Fn, Speed, Free, Adaptive, Custom, Dynamic, Endless, Confusion, Daily, Placement, Exam, Dictation }
+    public enum LessonKind { Keys, Words, Capitals, Sentences, Digits, Symbols, Fn, Speed, Free, Adaptive, Custom, Dynamic, Endless, Confusion, Daily, Placement, Exam, Dictation, Blind }
 
     public sealed class Lesson
     {
@@ -135,6 +135,11 @@ namespace Keybrd.Core
             "Після трьох помилок на одному місці літера відкривається. Потрібен голос Windows для цієї мови; " +
             "якщо його немає, текст показується як звичайно.", 160);
 
+        public static Lesson Blind(string layout) => Practice(layout, "blind", LessonKind.Blind, "Наосліп",
+            "Друкуйте із заплющеними очима: голос називає слово, ви набираєте його. Правильні натискання мовчать. " +
+            "Помилка — короткий сигнал і назва літери, яку ви натиснули. Tab повторює слово, подвійний Tab — по літерах. " +
+            "Слова ті самі, що в «Без зупинки»: програма сама відкриває літери й повертає слабкі місця. Esc завершує й показує підсумок.", 110);
+
         public static Lesson Find(string id)
         {
             if (string.IsNullOrEmpty(id)) return null;
@@ -149,6 +154,7 @@ namespace Keybrd.Core
             if (id.EndsWith("-exam")) return Exam(layout);
             if (id.EndsWith("-placement")) return Placement(layout);
             if (id.EndsWith("-dictation")) return Dictation(layout);
+            if (id.EndsWith("-blind")) return Blind(layout);
             return For(layout).FirstOrDefault(l => l.Id == id);
         }
 
