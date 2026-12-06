@@ -67,12 +67,13 @@ namespace Keybrd.Pages
             var c = AppConfig.Current;
             syncing = true;
             (c.Layout == "en" ? LayoutEn : LayoutUk).IsChecked = true;
+            (c.Hand == "left" ? HandLeft : c.Hand == "right" ? HandRight : HandBoth).IsChecked = true;
             ChipFocus.IsChecked = c.FocusMode;
             ChipLine.IsChecked = c.SingleLine;
             ChipHide.IsChecked = c.AutoHideKeyboard;
             ChipEggs.IsChecked = c.Eggs;
             ChipFix.IsChecked = c.FixMode;
-            if (session != null) session.FixMode = c.FixMode;   // діє, доки вправу не почато
+            if (session != null) session.FixMode = c.FixMode && c.Hand != "left";   // діє, доки вправу не почато; лівою рукою Backspace не дістати
             ChipVoice.IsChecked = c.Voice;
             ChipFingers.IsChecked = c.ShowFingerColors;
             ChipAlt.IsChecked = c.ShowAltLetters;
@@ -85,7 +86,9 @@ namespace Keybrd.Pages
             if (!c.Voice) Speech.Stop();
 
             var wanted = Course.Find(c.LessonFor(c.Layout)) ?? StatsStore.FirstOpen(c.Layout);
-            if (session == null || lesson == null || lesson.Id != wanted.Id || session.Layout != c.Layout)
+            bool handChanged = lastHand != c.Hand;
+            lastHand = c.Hand;
+            if (session == null || lesson == null || lesson.Id != wanted.Id || session.Layout != c.Layout || handChanged)
             {
                 FinishEndless(false); // зберегти урок без зупинки, перш ніж перемикатися
                 lesson = wanted;
@@ -97,6 +100,17 @@ namespace Keybrd.Pages
                 UpdateStats();
             }
             BuildLegend();
+        }
+
+        private string lastHand = "both";
+        private static bool HandMode => AppConfig.Current.Hand != "both";
+        private const int DelId = 0x53 | 0x100;
+
+        private void Hand_Checked(object sender, RoutedEventArgs e)
+        {
+            if (syncing) return;
+            string hand = sender == HandLeft ? "left" : sender == HandRight ? "right" : "both";
+            if (AppConfig.Current.Hand != hand) AppConfig.Update(c => c.Hand = hand);
         }
 
         private void Layout_Checked(object sender, RoutedEventArgs e)
@@ -240,7 +254,7 @@ namespace Keybrd.Pages
                 : sameText && session != null && session.Layout == lesson.Layout
                 ? session.Text
                 : ExerciseGenerator.Generate(lesson);
-            session = new TypingSession(text, lesson.Layout) { FixMode = AppConfig.Current.FixMode };
+            session = new TypingSession(text, lesson.Layout) { FixMode = AppConfig.Current.FixMode && AppConfig.Current.Hand != "left" };
             lastPassed = false;
             displayStart = 0;
             masteryPos = 0;
@@ -528,7 +542,8 @@ namespace Keybrd.Pages
             if (id == KeyboardLayout.RShift) rShift = down;
             if (!down || repeat || session == null) return;
 
-            if (id == EscId)
+            // Однією рукою дістати Enter чи Esc не завжди зручно: «далі» — пробіл, «завершити» — Esc або Del.
+            if (id == EscId || (HandMode && id == DelId))
             {
                 // В уроці без зупинки Esc завершує його і показує підсумок; в інших — починає вправу заново.
                 if (IsEndless && session.Started && !session.Finished) FinishEndless(true);
@@ -555,12 +570,12 @@ namespace Keybrd.Pages
             if (onBreak)
             {
                 // Перерва: Enter — продовжити далі, решта клавіш нічого не роблять.
-                if (id == KeyboardLayout.Enter) EndBreak();
+                if (id == KeyboardLayout.Enter || (HandMode && id == KeyboardLayout.Space)) EndBreak();
                 return;
             }
             if (session.Finished)
             {
-                if (id == KeyboardLayout.Enter) GoNext();
+                if (id == KeyboardLayout.Enter || (HandMode && id == KeyboardLayout.Space)) GoNext();
                 return;
             }
 
@@ -1089,6 +1104,7 @@ namespace Keybrd.Pages
                 : lastPassed && next != null
                 ? "Enter — наступний урок, Esc — повторити цей текст"
                 : "Enter — новий текст, Esc — повторити цей текст";
+            if (HandMode) HintText.Text = HintText.Text.Replace("Enter", "Пробіл").Replace("Esc", "Esc або Del");
             DebugLog.Write("RESULT", $"{ResultTitle.Text}\t{ResultDetails.Text}\t{ResultWorst.Text}");
             UpdateProgress();
         }
@@ -1123,7 +1139,7 @@ namespace Keybrd.Pages
             else note = null;
             if (Kbd.TargetShiftId != 0)
                 hint += Kbd.TargetShiftId == KeyboardLayout.RShift ? " + правий Shift" : " + лівий Shift";
-            if (IsEndless) hint += "   ·   Esc — завершити";
+            if (IsEndless) hint += HandMode ? "   ·   Esc або Del — завершити" : "   ·   Esc — завершити";
             HintText.Text = hint;
         }
 

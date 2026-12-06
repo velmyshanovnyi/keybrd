@@ -108,8 +108,9 @@ namespace Keybrd.Core
                 it.Attempts = Math.Max(it.Attempts, 14);
                 if (it.Interval == 0) { it.Interval = Mastery.Intervals[0]; it.Due = Mastery.Today + 1; }
             }
-            int before = Mastery.Unlocked.TryGetValue(lay, out var u) ? u : 0;
-            Mastery.Unlocked[lay] = Math.Max(before, Math.Max(2, prefix));
+            string ukey = DynamicTrainer.UnlockKey(lay);
+            int before = Mastery.Unlocked.TryGetValue(ukey, out var u) ? u : 0;
+            Mastery.Unlocked[ukey] = Math.Max(before, Math.Max(2, prefix));
             Mastery.Save();
             int open = DynamicTrainer.Letters(lay).Length;
 

@@ -201,6 +201,9 @@ namespace Keybrd.Pages
                 : !unlocked && prev != null
                 ? $"Урок відкриється, коли ви пройдете урок {prev.Code} «{prev.Title}». Або увімкніть «Відкрити всі уроки»."
                 : isPassed ? "Урок зараховано." : "";
+            // Режим однієї руки діє не в усіх уроках: про це кажемо одразу.
+            if (AppConfig.Current.Hand != "both" && l.Kind != LessonKind.Dynamic && l.Kind != LessonKind.Endless && l.Kind != LessonKind.Daily && l.Kind != LessonKind.Blind)
+                DLock.Text = "Увімкнено навчання однією рукою, а цей урок розрахований на обидві руки. Однорукий режим працює в динамічному навчанні, «Без зупинки», щоденному занятті та «Наосліп»." + (DLock.Text.Length > 0 ? "  " + DLock.Text : "");
             DLock.Visibility = DLock.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 
             // Свій текст: редактор замість мети й результатів.

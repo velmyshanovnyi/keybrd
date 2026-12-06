@@ -33,7 +33,27 @@ namespace Keybrd.Core
         /// потім верхній і нижній ряди — так само, як у курсі уроків.
         /// </summary>
         public static string LetterOrder(string layout)
-            => (layout == "en" ? "fjdkslaghrueityowqpvmbncxz'" : "аовлідфжпрєенкгушцщйзхїмтиьсбчюя'ґ") + Extras;
+        {
+            string letters = layout == "en" ? "fjdkslaghrueityowqpvmbncxz'" : "аовлідфжпрєенкгушцщйзхїмтиьсбчюя'ґ";
+            string hand = AppConfig.Current.Hand;
+            if (hand == "both") return letters + Extras;
+
+            // Навчання однією рукою: лише літери й знаки, що натискаються цією рукою без Shift
+            // (Shift іншої руки недоступний, тож великих літер і знаків «?» «!» тут немає).
+            bool Mine(char c) => KeyboardLayout.Find(layout, c, out int id, out bool shift) && !shift && KeyboardLayout.SideOf(id) == hand;
+            return new string(letters.Where(Mine).ToArray()) + new string(Extras.Where(c => c != SentenceBuilder.ShiftKey && Mine(c)).ToArray());
+        }
+
+        /// <summary>Під якою назвою зберігається, скільки символів відкрито: в однорукому режимі окремо для кожної руки.</summary>
+        public static string UnlockKey(string layout) => AppConfig.Current.Hand == "both" ? layout : layout + ":" + AppConfig.Current.Hand;
+
+        /// <summary>Слова словника, які можна набрати відкритим набором: у режимі однієї руки — лише її літерами.</summary>
+        public static string[] OrderedFor(string layout)
+        {
+            if (AppConfig.Current.Hand == "both") return Ordered(layout);
+            string order = LetterOrder(layout);
+            return Ordered(layout).Where(w => w.All(c => order.IndexOf(c) >= 0)).ToArray();
+        }
 
         /// <summary>Після літер: крапка, кома, велика літера (Shift), знак питання, знак оклику, тире.</summary>
         public static readonly string Extras = ".," + SentenceBuilder.ShiftKey + "?!-";
@@ -45,12 +65,13 @@ namespace Keybrd.Core
         public static string Letters(string layout)
         {
             string order = LetterOrder(layout);
-            int count = Mastery.Unlocked.TryGetValue(layout, out var n) ? n : 0;
-            count = Math.Max(2, Math.Min(order.Length, count));
+            string ukey = UnlockKey(layout);
+            int count = Mastery.Unlocked.TryGetValue(ukey, out var n) ? n : 0;
+            count = Math.Max(Math.Min(2, order.Length), Math.Min(order.Length, count));
             if (count < order.Length && order.Substring(0, count).All(c => Mastery.IsKeyMastered(layout, c))) count++;
-            if (!Mastery.Unlocked.TryGetValue(layout, out var saved) || saved != count)
+            if (!Mastery.Unlocked.TryGetValue(ukey, out var saved) || saved != count)
             {
-                Mastery.Unlocked[layout] = count;
+                Mastery.Unlocked[ukey] = count;
                 Mastery.Save();
                 DebugLog.Write("LETTERS", $"{count}\t{order.Substring(0, count)}");
             }
@@ -115,10 +136,10 @@ namespace Keybrd.Core
         public static int MasteredWords(string layout)
         {
             var known = Mastery.WordsOf(layout);
-            return Ordered(layout).Count(w => known.TryGetValue(w, out var it) && it.Mastered);
+            return OrderedFor(layout).Count(w => known.TryGetValue(w, out var it) && it.Mastered);
         }
 
-        public static int TotalWords(string layout) => Ordered(layout).Length;
+        public static int TotalWords(string layout) => OrderedFor(layout).Length;
 
         /// <summary>
         /// Слово «відоме», якщо воно вивчене або ще не траплялось, але всі його пари літер уже механічні:
@@ -138,13 +159,13 @@ namespace Keybrd.Core
         {
             var words = Mastery.WordsOf(layout);
             var grams = Mastery.GramsOf(layout);
-            return Ordered(layout).Count(w => IsKnown(w, words, grams));
+            return OrderedFor(layout).Count(w => IsKnown(w, words, grams));
         }
 
         /// <summary>Рівень 1…20: наскільки далеко в списку складності відомо щонайменше 80% слів.</summary>
         public static int Level(string layout)
         {
-            var ordered = Ordered(layout);
+            var ordered = OrderedFor(layout);
             if (ordered.Length == 0) return 1;
             var words = Mastery.WordsOf(layout);
             var grams = Mastery.GramsOf(layout);

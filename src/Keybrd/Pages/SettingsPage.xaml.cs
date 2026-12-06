@@ -101,6 +101,7 @@ namespace Keybrd.Pages
             foreach (var rb in new[] { Break0, Break5, Break10, Break15, Break20, Break30 })
                 if ((string)rb.Tag == c.BreakMinutes.ToString()) rb.IsChecked = true;
 
+            (c.Hand == "left" ? SHandLeft : c.Hand == "right" ? SHandRight : SHandBoth).IsChecked = true;
             (c.SpeedUnit == "wpm" ? UnitWpm : UnitCpm).IsChecked = true;
             AccuracySlider.Value = c.UnlockAccuracy;
             AccuracyValue.Text = $"{c.UnlockAccuracy:0}%";
@@ -166,6 +167,13 @@ namespace Keybrd.Pages
             if (syncing || FontSizeValue == null) return;
             double v = System.Math.Round(e.NewValue);
             AppConfig.Update(c => c.TextFontSize = v);
+        }
+
+        private void SettingsHand_Checked(object sender, RoutedEventArgs e)
+        {
+            if (syncing) return;
+            string hand = sender == SHandLeft ? "left" : sender == SHandRight ? "right" : "both";
+            if (AppConfig.Current.Hand != hand) AppConfig.Update(c => c.Hand = hand);
         }
 
         // ---------- повтори підряд ----------

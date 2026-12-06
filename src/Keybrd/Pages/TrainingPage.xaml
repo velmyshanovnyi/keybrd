@@ -14,12 +14,21 @@
             <StackPanel>
                 <DockPanel>
                     <Border DockPanel.Dock="Right" BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1"
-                            CornerRadius="6" Padding="2" VerticalAlignment="Center">
+                            CornerRadius="6" Padding="2" VerticalAlignment="Center" Margin="0,0,0,0">
                         <StackPanel Orientation="Horizontal">
                             <RadioButton x:Name="LayoutUk" Style="{StaticResource SegRadio}" GroupName="Layout"
                                          Content="УКР" ToolTip="Українська (Ctrl+L)" Checked="Layout_Checked"/>
                             <RadioButton x:Name="LayoutEn" Style="{StaticResource SegRadio}" GroupName="Layout"
                                          Content="LAT" ToolTip="Латиниця (Ctrl+L)" Checked="Layout_Checked"/>
+                        </StackPanel>
+                    </Border>
+                    <Border DockPanel.Dock="Right" BorderBrush="{DynamicResource PanelBorderBrush}" BorderThickness="1"
+                            CornerRadius="6" Padding="2" VerticalAlignment="Center" Margin="0,0,8,0"
+                            ToolTip="Навчання однією рукою: літери й слова лише для цієї руки, без Shift. Діє в динамічному навчанні, «Без зупинки», щоденному занятті та «Наосліп». Далі — пробіл замість Enter, Del замість Esc.">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton x:Name="HandBoth" Style="{StaticResource SegRadio}" GroupName="Hand" Content="Обидві" Checked="Hand_Checked"/>
+                            <RadioButton x:Name="HandLeft" Style="{StaticResource SegRadio}" GroupName="Hand" Content="Ліва" Checked="Hand_Checked"/>
+                            <RadioButton x:Name="HandRight" Style="{StaticResource SegRadio}" GroupName="Hand" Content="Права" Checked="Hand_Checked"/>
                         </StackPanel>
                     </Border>
                     <TextBlock x:Name="DayInfo" DockPanel.Dock="Right" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="12,0,16,0"
@@ -37,7 +46,9 @@
                         <TextBlock Style="{StaticResource Muted}" Margin="0,0,24,0" VerticalAlignment="Center">
                             час <Run x:Name="StatTime" Text="0:00" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource FgBrush}"/>
                         </TextBlock>
-                        <TextBlock x:Name="ExerciseName" Style="{StaticResource Muted}" VerticalAlignment="Center" Text="вправа: часті слова"/>
+                        <TextBlock x:Name="ExerciseName" Style="{StaticResource Muted}" VerticalAlignment="Center" Text="вправа: часті слова"
+                                   TextTrimming="CharacterEllipsis" MaxWidth="420"
+                                   ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
                     </StackPanel>
                 </DockPanel>
 

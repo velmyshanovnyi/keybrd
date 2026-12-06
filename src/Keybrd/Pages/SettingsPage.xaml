@@ -131,6 +131,16 @@
             <TextBlock Text="Навчання" Style="{StaticResource SectionTitle}" Margin="0,24,0,10"/>
             <Border Style="{StaticResource Card}">
                 <StackPanel>
+                    <TextBlock Text="Руки" FontWeight="SemiBold"/>
+                    <TextBlock Text="Навчання однією рукою — коли друга зайнята (лежачи з ноутбуком, при травмі). Тексти складаються лише з літер, які натискаються цією рукою без Shift. Діє в динамічному навчанні, «Без зупинки», щоденному занятті та «Наосліп». Далі — пробіл замість Enter, Del замість Esc. Прогрес літер ведеться окремо для кожної руки."
+                               Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,10"/>
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton x:Name="SHandBoth" Style="{StaticResource OptionRadio}" GroupName="HandS" Content="Обидві руки" Checked="SettingsHand_Checked"/>
+                        <RadioButton x:Name="SHandLeft" Style="{StaticResource OptionRadio}" GroupName="HandS" Content="Лише ліва" Checked="SettingsHand_Checked"/>
+                        <RadioButton x:Name="SHandRight" Style="{StaticResource OptionRadio}" GroupName="HandS" Content="Лише права" Checked="SettingsHand_Checked"/>
+                    </StackPanel>
+
+                    <Border Style="{StaticResource Divider}"/>
                     <TextBlock Text="Одиниці швидкості" FontWeight="SemiBold"/>
                     <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                         <RadioButton x:Name="UnitCpm" Style="{StaticResource OptionRadio}" GroupName="Unit"

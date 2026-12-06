@@ -81,6 +81,13 @@ namespace Keybrd.Core
             return -1;
         }
 
+        /// <summary>Якою рукою натискається клавіша: left, right або null (великі пальці, службові клавіші).</summary>
+        public static string SideOf(int id)
+        {
+            var f = FingerOf(id);
+            return f >= Finger.LPinky && f <= Finger.LIndex ? "left" : f >= Finger.RIndex && f <= Finger.RPinky ? "right" : null;
+        }
+
         /// <summary>Місце клавіші на клавіатурі: ряд і горизонтальна позиція з урахуванням зсуву рядів.</summary>
         public static bool Position(int id, out int row, out double x)
         {

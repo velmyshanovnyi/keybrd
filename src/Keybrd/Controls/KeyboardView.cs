@@ -343,6 +343,10 @@ namespace Keybrd.Controls
             else if (c.ShowFingerColors && color >= 0) { bg = FingerFill(color); fg = FingerText(color); }
             else { bgKey = laptop ? "LaptopKeyBrush" : "KeyBgBrush"; fgKey = "FgBrush"; }
 
+            // Навчання однією рукою: клавіші іншої руки приглушено, щоб було видно, чим друкувати.
+            string side = KeyboardLayout.SideOf(cap.Def.Id);
+            cap.Root.Opacity = heat == null && c.Hand != "both" && side != null && side != c.Hand && !cap.Target ? 0.22 : 1;
+
             Set(cap.Face, Border.BackgroundProperty, bgKey, bg);
             Set(cap.Bump, Border.BackgroundProperty, fgKey, fg);
             Set(cap.Main, TextBlock.ForegroundProperty, fgKey, fg);

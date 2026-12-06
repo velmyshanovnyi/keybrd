@@ -9,7 +9,7 @@ namespace Keybrd.Core
     public sealed class SessionRecord
     {
         public DateTime Ts;
-        public string Layout, Lesson;
+        public string Layout, Lesson, Hand = "both";
         public double DurationSec, Cpm, Accuracy;
         /// <summary>Рівномірність ритму 0–100; 0 — не виміряно.</summary>
         public double Rhythm;
@@ -236,6 +236,7 @@ namespace Keybrd.Core
                 {
                     Ts = s.StartedAt.AddDays(AppConfig.Current.DebugDayOffset), Layout = s.Layout, Lesson = l.Id, DurationSec = Math.Round(sec, 1),
                     Chars = s.Pos, Errors = s.Errors, Cpm = Math.Round(s.Cpm), Accuracy = Math.Round(s.Accuracy, 1), Passed = passed,
+                    Hand = AppConfig.Current.Hand,
                     Rhythm = Math.Round(s.Rhythm),
                 });
             }
@@ -296,6 +297,7 @@ namespace Keybrd.Core
                             Cpm = Json.GetNumber(d, "cpm", 0),
                             Accuracy = Json.GetNumber(d, "accuracy", 0),
                             Rhythm = Json.GetNumber(d, "rhythm", 0),
+                            Hand = Json.GetString(d, "hand", "both", "both", "left", "right"),
                             Passed = Json.GetBool(d, "passed", false),
                         });
                     }
@@ -394,6 +396,7 @@ namespace Keybrd.Core
                 ["cpm"] = s.Cpm,
                 ["accuracy"] = s.Accuracy,
                 ["passed"] = s.Passed,
+                ["hand"] = s.Hand,
                 ["rhythm"] = s.Rhythm,
             }).ToList();
 

@@ -87,6 +87,7 @@ namespace Keybrd.Core
         public int RepeatLimit = 2;              // скільки разів те саме слово чи фраза може йти підряд (1–99)
         public string NeuralVoice = "";          // id нейромережевого голосу; порожньо — голос Windows
         public int NeuralSpeaker = 0;            // диктор обраного голосу (чоловічий, жіночий…)
+        public string Hand = "both";             // навчання однією рукою: both | left | right
         public string VoiceStorage = "profile";  // де лежать голоси: profile (профіль користувача) | portable (поруч з програмою)
         public string DebugVoiceManifest = "";   // прихований: адреса списку голосів для тестів
         public string LessonUk = "uk-1-1";
@@ -228,6 +229,7 @@ namespace Keybrd.Core
             RepeatLimit = (int)Json.GetNumber(d, "repeatLimit", RepeatLimit, 1, 99);
             NeuralVoice = Json.GetString(d, "neuralVoice", "");
             NeuralSpeaker = (int)Json.GetNumber(d, "neuralSpeaker", 0, 0, 1000);
+            Hand = Json.GetString(d, "hand", "both", "both", "left", "right");
             VoiceStorage = Json.GetString(d, "voiceStorage", VoiceStorage, "profile", "portable");
             DebugVoiceManifest = Json.GetString(d, "debugVoiceManifest", "");
             CustomText = Json.GetString(d, "customText", CustomText);
@@ -293,6 +295,7 @@ namespace Keybrd.Core
                 ["repeatLimit"] = RepeatLimit,
                 ["neuralVoice"] = NeuralVoice,
                 ["neuralSpeaker"] = NeuralSpeaker,
+                ["hand"] = Hand,
                 ["voiceStorage"] = VoiceStorage,
                 ["currentLesson"] = new Dictionary<string, object> { ["uk"] = LessonUk, ["en"] = LessonEn },
                 ["customText"] = CustomText,
