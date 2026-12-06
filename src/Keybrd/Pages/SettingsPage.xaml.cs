@@ -183,7 +183,7 @@ namespace Keybrd.Pages
         {
             switch (token.Substring(1))
             {
-                case "P": return "мізинець"; case "R": return "безіменний"; case "M": return "середній"; case "I": return "вказівний"; default: return "великий";
+                case "P": return "мізин."; case "R": return "безімен."; case "M": return "середній"; case "I": return "вказівн."; default: return "великий";
             }
         }
 
