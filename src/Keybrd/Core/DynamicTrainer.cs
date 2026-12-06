@@ -187,6 +187,56 @@ namespace Keybrd.Core
         public static string Generate(Lesson l) => Generate(l.Layout, l.Length, true);
 
         /// <param name="intro">Чи починати з розминки на нові літери (у режимі без зупинки — лише коли з'явилась нова літера).</param>
+        /// <summary>Найбільше повторів одного елемента поспіль у розумному режимі (щоб слово не займало весь урок).</summary>
+        private const int MaxAdaptiveReps = 14;
+
+        /// <summary>
+        /// Скільки разів поспіль показати слово чи сполучення.
+        ///   • На елементі були помилки (він слабкий або оцінка впала після помилки) — повторів більше: додається по два
+        ///     за кожну помилку, до межі безпеки. Для слова-набору перевіряються його пари літер.
+        ///   • Рефлекторний набір: щонайменше 3 чисті спроби поспіль і середній інтервал помітно (на третину) менший
+        ///     за власний темп людини — повторів уже не треба, елемент показується один раз.
+        ///   • Решта — початкове значення: число з налаштувань, а коли воно ≤ 2, слово просто йде без розтягування.
+        /// </summary>
+        private static int RepsFor(string layout, string token, int limit)
+        {
+            var words = Mastery.WordsOf(layout);
+            var grams = Mastery.GramsOf(layout);
+            double pace = Mastery.PaceOf(layout);
+            string lower = token.ToLowerInvariant();
+            int baseReps = limit > 2 ? limit : 1;
+
+            int extra = 0;
+            bool any = false, allReflex = true, viaGrams = false;
+            void Look(MasteryItem it)
+            {
+                if (it == null) { allReflex = false; return; }
+                any = true;
+                bool troubled = it.Attempts > 0 && (it.Weak || (it.Streak == 0 && it.Errors > 0 && it.Score < 0.7));
+                bool reflex = !troubled && it.Streak >= 3 && pace > 0 && it.AvgMs > 0 && it.AvgMs <= 0.65 * pace;
+                if (troubled) extra = Math.Max(extra, 2 * Math.Max(1, it.Errors));
+                if (!reflex) allReflex = false;
+            }
+
+            if (words.TryGetValue(lower, out var w)) Look(w);
+            else if (grams.TryGetValue(lower, out var g)) Look(g);
+            else if (lower.Length >= 2)
+            {
+                viaGrams = true;
+                for (int i = 0; i + 1 < lower.Length; i++) Look(grams.TryGetValue(lower.Substring(i, 2), out var pair) ? pair : null);
+            }
+
+            // Слово, у якому слабка лише пара літер, повторюється помірно (сама пара — більше): інакше воно займе весь урок.
+            if (viaGrams) extra = Math.Min(extra, 4);
+            if (extra > 0) return Math.Min(MaxAdaptiveReps, Math.Max(baseReps, 2) + extra);
+            if (any && allReflex)
+            {
+                if (baseReps > 1) DebugLog.Write("REFLEX", token);
+                return 1;
+            }
+            return baseReps;
+        }
+
         /// <summary>
         /// Скільки однакових слів стоїть наприкінці тексту підряд і яке це слово. Потрібно, щоб ліміт повторів
         /// діяв і на стику двох порцій тексту.
@@ -275,7 +325,7 @@ namespace Keybrd.Core
 
             var sb = new StringBuilder();
             // Скільки разів те саме слово чи фраза може йти підряд — налаштування (типово 2, від 1 до 99).
-            int limit = AppConfig.Current.RepeatLimit, run = 0;
+            int limit = AppConfig.Current.RepeatLimit, run = 0, cap = limit;
             // Коли ліміт більший за 2, кожне слово «в роботі» друкується підряд стільки разів, скільки дозволено:
             // так виробляється м'язова пам'ять. Типові 2 лишають поведінку як раніше (слова йдуть двічі за порцію, але не підряд).
             int rep = limit > 2 ? limit : 1;
@@ -285,12 +335,22 @@ namespace Keybrd.Core
             {
                 if (string.IsNullOrEmpty(t)) return;
                 int now = t == prev ? run + 1 : 1;
-                if (now > limit) return;
+                if (now > cap) return;
                 if (sb.Length > 0) sb.Append(' ');
                 sb.Append(t);
                 prev = t; run = now;
             }
-            void Repeat(string t, int times) { for (int i = 0; i < times; i++) Append(t); }
+            // Скільки разів поспіль показати елемент, вирішує система: помилки додають повторів, рефлекторний набір їх прибирає.
+            // Число з налаштувань — лише початкове значення; у цьому режимі воно не обмежує, коли повторів треба більше.
+            int Adaptive(string t) => RepsFor(layout, t, limit);
+            void Repeat(string t, int times)
+            {
+                int saved = cap;
+                cap = Math.Max(limit, times);
+                if (times >= 3) DebugLog.Write("REPS", t + "\t" + times);
+                for (int i = 0; i < times; i++) Append(t);
+                cap = saved;
+            }
 
             // Початок: нова літера кілька разів, її сполучення з уже знайомими, часті склади двічі.
             if (intro && fresh.Length > 0 && fresh.Length <= 3)
@@ -329,8 +389,9 @@ namespace Keybrd.Core
             // Слабкі сполучення: пара літер двічі і два простих слова з нею, теж двічі.
             foreach (var g in focus.Take(2))
             {
-                if (g.Length == 2) Repeat(g, limit);
-                foreach (var w in focusWords[g].OrderBy(_ => Rnd.Next()).Take(2)) Repeat(w, limit);
+                int gramReps = Math.Max(limit, Adaptive(g));   // слабке сполучення повторюється стільки, скільки потрібно, щоб його «зловити»
+                if (g.Length == 2) Repeat(g, gramReps);
+                foreach (var w in focusWords[g].OrderBy(_ => Rnd.Next()).Take(2)) Repeat(w, Math.Max(Math.Max(limit, Adaptive(w)), (gramReps + 1) / 2));
             }
 
             // Основна частина. Поки справжніх слів мало (перші літери) — більше комбінацій і складів.
@@ -385,7 +446,8 @@ namespace Keybrd.Core
                 {
                     var g = focus[Rnd.Next(focus.Count)];
                     var list = focusWords[g];
-                    Repeat(list.Count > 0 ? list[Rnd.Next(list.Count)] : g, rep);
+                    string pick = list.Count > 0 ? list[Rnd.Next(list.Count)] : g;
+                    Repeat(pick, Math.Max(rep, Adaptive(pick)));
                 }
                 else if (review.Count > 0 && r > 0.65)
                 {
@@ -394,12 +456,14 @@ namespace Keybrd.Core
                 }
                 else if (bag.Count == 0 || Rnd.NextDouble() < drillShare)
                 {
-                    Repeat(Drill(), rep);
+                    string drill = Drill();
+                    Repeat(drill, Adaptive(drill));
                 }
                 else
                 {
                     if (next >= bag.Count) { bag = active.OrderBy(_ => Rnd.Next()).ToList(); next = 0; }
-                    Repeat(bag[next++], rep);
+                    string word = bag[next++];
+                    Repeat(word, Adaptive(word));
                 }
             }
             return sb.ToString();
