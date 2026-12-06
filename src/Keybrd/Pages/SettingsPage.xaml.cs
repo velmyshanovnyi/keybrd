@@ -241,9 +241,9 @@ namespace Keybrd.Pages
             }
         }
 
-        private const string NoFingersText = "Без жодного пальця друкувати нічим, тож цей вибір не збережено 0001F642 Спробуйт�� голосовий набір (у WINDOWS � WIN+H) або ШІ-помічника, який записує й пиш�� т��ксти під диктування.";
+        private const string NoFingersText = "Без жодного пальця друкувати нічим, тож цей вибір не збережено \U0001F642 Спробуйте голосовий набір (у Windows — Win+H) або ШІ-помічника, який записує й пише тексти під диктування.";
 
-        PRIVATE VOID PLANET_CLICK(OBJECT SENDER, ROUTEDEVENTARGS E)
+        private void Planet_Click(object sender, RoutedEventArgs e)
         {
             if (HandsPic == null || FingerSummary == null) return;
             PlanetChanged(sender);
