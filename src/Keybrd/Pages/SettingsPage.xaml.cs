@@ -241,7 +241,9 @@ namespace Keybrd.Pages
             }
         }
 
-        private void Planet_Click(object sender, RoutedEventArgs e)
+        private const string NoFingersText = "Без жодного пальця друкувати нічим, тож цей вибір не збережено 0001F642 Спробуйт�� голосовий набір (у WINDOWS � WIN+H) або ШІ-помічника, який записує й пиш�� т��ксти під диктування.";
+
+        PRIVATE VOID PLANET_CLICK(OBJECT SENDER, ROUTEDEVENTARGS E)
         {
             if (HandsPic == null || FingerSummary == null) return;
             PlanetChanged(sender);
@@ -262,7 +264,7 @@ namespace Keybrd.Pages
             var all = FingerProfile.AllTokenList.ToArray();
             var have = new System.Collections.Generic.HashSet<string>();
             for (int i = 0; i < 5; i++) { if (HandsPic.Get('L', i)) have.Add(all[i]); if (HandsPic.Get('R', i)) have.Add(all[5 + i]); }
-            if (!have.Any(t => t != "LT" && t != "RT")) { RefreshFingers(); FingerSummary.Text = "Має лишитися хоча б один палець, крім великого."; return; }
+            if (!have.Any(t => t != "LT" && t != "RT")) { RefreshFingers(); FingerSummary.Text = NoFingersText; return; }
             string value = string.Join(",", all.Where(have.Contains));
             if (AppConfig.Current.Fingers != value) AppConfig.Update(c => c.Fingers = value);
         }
@@ -275,7 +277,7 @@ namespace Keybrd.Pages
             if (!have.Any(t => t != "LT" && t != "RT"))
             {
                 RefreshFingers();
-                FingerSummary.Text = "Має лишитися хоча б один палець, крім великого.";
+                FingerSummary.Text = NoFingersText;
                 return;
             }
             string value = string.Join(",", FingerProfile.AllTokenList.Where(have.Contains));
