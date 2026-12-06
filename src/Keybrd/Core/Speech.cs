@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Reflection;
@@ -44,13 +45,34 @@ namespace Keybrd.Core
             try
             {
                 string lang = Culture(layout);
-                return s.GetInstalledVoices().FirstOrDefault(v => v.Enabled && v.VoiceInfo.Culture.TwoLetterISOLanguageName == lang);
+                string want = layout == "en" ? AppConfig.Current.SystemVoiceEn : AppConfig.Current.SystemVoiceUk;
+                var all = s.GetInstalledVoices().Where(v => v.Enabled && v.VoiceInfo.Culture.TwoLetterISOLanguageName == lang).ToList();
+                return all.FirstOrDefault(v => v.VoiceInfo.Name == want) ?? all.FirstOrDefault();
             }
             catch { return null; }
         }
 
         /// <summary>Назва голосу для мови або null, якщо такого голосу у Windows немає.</summary>
         public static string VoiceName(string layout) => NeuralVoice.Active(layout) ? NeuralVoice.ActiveTitle : Find(layout)?.VoiceInfo.Name;
+
+        /// <summary>Голоси Windows для мови розкладки: назва і стать (жіночий/чоловічий/нейтральний).</summary>
+        public static System.Collections.Generic.List<KeyValuePair<string, string>> Installed(string layout)
+        {
+            var list = new System.Collections.Generic.List<KeyValuePair<string, string>>();
+            var s = Synth;
+            if (s == null) return list;
+            try
+            {
+                string lang = Culture(layout);
+                foreach (var v in s.GetInstalledVoices().Where(v => v.Enabled && v.VoiceInfo.Culture.TwoLetterISOLanguageName == lang))
+                {
+                    string g = v.VoiceInfo.Gender == VoiceGender.Female ? "жіночий" : v.VoiceInfo.Gender == VoiceGender.Male ? "чоловічий" : "нейтральний";
+                    list.Add(new KeyValuePair<string, string>(v.VoiceInfo.Name, g));
+                }
+            }
+            catch { }
+            return list;
+        }
 
         public static bool Available(string layout) => NeuralVoice.Active(layout) || Find(layout) != null;
 

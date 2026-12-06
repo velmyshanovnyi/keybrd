@@ -423,6 +423,35 @@ namespace Keybrd.Pages
             system.Checked += (s, e) => { if (!syncing && !string.IsNullOrEmpty(AppConfig.Current.NeuralVoice)) AppConfig.Update(x => x.NeuralVoice = ""); };
             VoiceList.Children.Add(system);
 
+            // Голоси, що вже є у Windows (SAPI 5 і сучасні голоси Windows), — обираємо окремо для кожної мови.
+            foreach (var lay in new[] { "uk", "en" })
+            {
+                var installedVoices = Speech.Installed(lay);
+                string chosen = lay == "en" ? c.SystemVoiceEn : c.SystemVoiceUk;
+                string lname = lay == "en" ? "англійська" : "українська";
+                if (installedVoices.Count == 0)
+                {
+                    var none = new TextBlock { Text = "Для мови «" + lname + "» у Windows голосів не знайдено. Їх можна додати в Параметри → Час і мова → Мовлення.", Style = (Style)FindResource("Muted"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(24, 0, 0, 8) };
+                    VoiceList.Children.Add(none);
+                    continue;
+                }
+                string effective = Speech.VoiceName(lay) ?? "";
+                foreach (var iv in installedVoices)
+                {
+                    var name = iv.Key;
+                    var rb = new RadioButton { GroupName = "SysVoice" + lay, Content = $"Windows ({lname}): {name}, {iv.Value}", IsChecked = (string.IsNullOrEmpty(chosen) ? effective : chosen) == name, Margin = new Thickness(24, 0, 0, 6) };
+                    rb.SetResourceReference(StyleProperty, "OptionRadio");
+                    rb.Checked += (s, e) =>
+                    {
+                        if (syncing) return;
+                        AppConfig.Update(x => { if (lay == "en") x.SystemVoiceEn = name; else x.SystemVoiceUk = name; if (!string.IsNullOrEmpty(x.NeuralVoice)) x.NeuralVoice = ""; });
+                        Speech.Say(lay == "en" ? "Hello! This is a voice check." : "Привіт! Це перевірка голосу.", lay);
+                    };
+                    VoiceList.Children.Add(rb);
+                }
+            }
+            VoiceList.Children.Add(new Border { Height = 10 });
+
             foreach (var v in VoiceStore.Voices)
             {
                 var voice = v;
