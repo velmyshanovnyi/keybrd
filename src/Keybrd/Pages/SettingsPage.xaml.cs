@@ -507,6 +507,8 @@ namespace Keybrd.Pages
                         };
                         var listen = new StackPanel { Orientation = Orientation.Horizontal };
                         B(listen, "Прослухати", false, (s, e) => Preview(voice, speaker.Sid));
+                        bool inWindows = SapiInstaller.IsRegistered(voice.Id, speaker.Sid);
+                        B(listen, inWindows ? "Прибрати з Windows" : "Додати до Windows", false, (s, e) => ToWindows(voice, speaker.Sid, !inWindows));
                         var row = new DockPanel { Margin = new Thickness(18, 2, 0, 2) };
                         DockPanel.SetDock(listen, Dock.Right);
                         row.Children.Add(listen);
@@ -550,6 +552,21 @@ namespace Keybrd.Pages
                     }
                     else { BuildVoices(); NeuralStatus.Text = error; }
                 }));
+            });
+        }
+
+        private void ToWindows(NeuralVoiceInfo voice, int sid, bool add)
+        {
+            NeuralStatus.Text = add ? "Додаю голос до Windows… підтвердьте запит адміністратора." : "Прибираю голос із Windows…";
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                int rate = add ? NeuralVoice.RateOf(voice, sid) : 22050;
+                string err = SapiInstaller.RunElevated(add ? "install" : "remove", voice.Id, sid, rate);
+                Dispatcher.Invoke(() =>
+                {
+                    BuildVoices();
+                    NeuralStatus.Text = err != null ? "Не вдалося: " + err + "." : add ? "Голос додано до Windows: тепер його бачать інші програми (Параметри → Мовлення, читання вголос, програми з SAPI)." : "Голос прибрано з Windows.";
+                });
             });
         }
 

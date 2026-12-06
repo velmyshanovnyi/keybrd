@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Голосовий рушій SAPI 5 для Windows: через нього будь-яка програма може говорити голосами тренажера.
+       Керована COM-бібліотека (AnyCPU, тож працює і в 64-, і в 32-бітних програмах); сам синтез робить Keybrd.Voice.exe. -->
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <AssemblyName>Keybrd.Sapi</AssemblyName>
+    <RootNamespace>Keybrd.Sapi</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Version>1.0.0</Version>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <Compile Include="..\Keybrd\Core\Json.cs" Link="Json.cs" />
+  </ItemGroup>
+
+</Project>

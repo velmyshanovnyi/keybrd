@@ -187,6 +187,14 @@ namespace Keybrd.Core
             return null;
         }
 
+        private static int lastRate = 22050;
+
+        /// <summary>Частота дискретизації голосу (для реєстрації в Windows); завантажує модель, якщо ще не завантажена.</summary>
+        public static int RateOf(NeuralVoiceInfo v, int sid)
+        {
+            lock (typeof(NeuralVoice)) { try { EnsureHelper(v, sid); } catch { } return lastRate; }
+        }
+
         private static void EnsureHelper(NeuralVoiceInfo v, int sid)
         {
             if (helper != null && !helper.HasExited && loadedId == v.Id && loadedSid == sid) return;
@@ -216,6 +224,7 @@ namespace Keybrd.Core
             if (!Json.GetBool(reply, "ok", false)) throw new InvalidOperationException(Json.GetString(reply, "error", "не вдалося завантажити модель"));
             loadedId = v.Id;
             loadedSid = sid;
+            lastRate = (int)Json.GetNumber(reply, "rate", 22050);
             SetStatus($"Голос «{v.Title}» готовий.");
         }
 

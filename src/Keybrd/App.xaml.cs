@@ -11,6 +11,8 @@ namespace Keybrd
         protected override void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
+            var cli = Environment.GetCommandLineArgs();
+            if (cli.Length >= 6 && cli[1] == "--sapi") { Shutdown(Keybrd.Core.SapiInstaller.Run(cli)); return; }   // режим адміністратора: реєстрація голосу в Windows
             DispatcherUnhandledException += OnUnhandled;
 
             AppConfig.Load();

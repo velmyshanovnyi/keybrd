@@ -12,7 +12,7 @@
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <Product>Тренажер клавіатури</Product>
     <AssemblyTitle>Тренажер клавіатури</AssemblyTitle>
-    <Version>2.9.0</Version>
+    <Version>2.10.0</Version>
     <AutoGenerateBindingRedirects>false</AutoGenerateBindingRedirects>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
   </PropertyGroup>
@@ -33,6 +33,8 @@
     <Reference Include="System.IO.Compression" />
     <Reference Include="System.IO.Compression.FileSystem" />
     <EmbeddedResource Include="Data\voices.json" LogicalName="Keybrd.Data.voices.json" />
+    <ProjectReference Include="..\Keybrd.Sapi\Keybrd.Sapi.csproj" ReferenceOutputAssembly="false" />
+    <EmbeddedResource Include="..\Keybrd.Sapi\bin\$(Configuration)\net48\Keybrd.Sapi.dll" LogicalName="Keybrd.Sapi.dll" />
     <!-- Ключі входу через Google: файл з Google Cloud Console, якщо він є в tools (у репозиторії його немає) -->
     <EmbeddedResource Include="..\..\tools\client_secret*.json" LogicalName="Keybrd.google.json" />
   </ItemGroup>
