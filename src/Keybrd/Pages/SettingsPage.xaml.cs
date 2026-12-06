@@ -565,7 +565,7 @@ namespace Keybrd.Pages
                 Dispatcher.Invoke(() =>
                 {
                     BuildVoices();
-                    NeuralStatus.Text = err != null ? "Не вдалося: " + err + "." : add ? "Голос додано до Windows: тепер його бачать інші програми (Параметри → Мовлення, читання вголос, програми з SAPI)." : "Голос прибрано з Windows.";
+                    NeuralStatus.Text = err != null ? "Не вдалося: " + err + "." : add ? "Голос додано до Windows: тепер його бачать інші програми (класична панель «Мовлення» та програми з SAPI 5)." : "Голос прибрано з Windows.";
                 });
             });
         }
