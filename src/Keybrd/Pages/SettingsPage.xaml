@@ -226,6 +226,44 @@
                 </StackPanel>
             </Border>
 
+            <!-- Мої пальці -->
+            <TextBlock Text="Мої пальці" Style="{StaticResource SectionTitle}" Margin="0,24,0,10"/>
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <CheckBox x:Name="UseFingers" Style="{StaticResource ToggleSwitch}" Click="UseFingers_Click">
+                        <StackPanel>
+                            <TextBlock Text="Навчати з урахуванням моїх пальців"/>
+                            <TextBlock Text="Для тих, у кого є не всі пальці. Позначте, які пальці у вас є, — програма сама розподілить усі клавіші між ними так, щоб рух був найменшим, а навантаження рівним, і вчитиме потоком слів («Без зупинки», динамічне навчання, щоденне заняття, «Наосліп»). Тренажер не бачить, яким пальцем ви натиснули клавішу, тому розподіл — підказка: колір і назва пальця на екрані. Великий палець — для пробілу."
+                                       Style="{StaticResource Muted}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </CheckBox>
+                    <Grid Margin="0,14,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/><ColumnDefinition Width="24"/><ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Ліва рука" Margin="0,0,0,6"/>
+                            <UniformGrid x:Name="LeftFingers" Columns="5"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Права рука" Margin="0,0,0,6"/>
+                            <UniformGrid x:Name="RightFingers" Columns="5"/>
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock x:Name="FingerSummary" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,12,0,0"/>
+                    <Button Style="{StaticResource StdButton}" Content="Усі пальці" HorizontalAlignment="Left" Margin="0,10,0,0" Click="AllFingers_Click"/>
+
+                    <Border Style="{StaticResource Divider}"/>
+                    <CheckBox x:Name="SyncFingers" Style="{StaticResource ToggleSwitch}" Click="SyncFingers_Click">
+                        <StackPanel>
+                            <TextBlock Text="Зберігати цей вибір в обліковому записі Google"/>
+                            <TextBlock Text="Відомості про те, яких пальців немає, — це дані про здоров’я, тому типово вони лишаються лише на цьому комп’ютері. Якщо ввімкнути, вибір їде на ваш Google Диск разом з іншими налаштуваннями й підтягнеться на інших комп’ютерах. Вимкнули — з Диска він зникає."
+                                       Style="{StaticResource Muted}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </CheckBox>
+                </StackPanel>
+            </Border>
+
             <!-- Техніка і темп -->
             <TextBlock Text="Техніка і темп" Style="{StaticResource SectionTitle}" Margin="0,24,0,10"/>
             <Border Style="{StaticResource Card}">

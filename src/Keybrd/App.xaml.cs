@@ -15,6 +15,7 @@ namespace Keybrd
 
             AppConfig.Load();
             Updater.CleanUp();   // прибрати попередній exe, якщо програма щойно оновилась
+            FingerProfile.Install();   // індивідуальний розподіл клавіш між пальцями (якщо користувач його ввімкнув)
             StatsStore.Load();
             Mastery.Load();
             ThemeManager.Init();

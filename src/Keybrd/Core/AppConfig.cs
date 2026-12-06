@@ -88,6 +88,9 @@ namespace Keybrd.Core
         public string NeuralVoice = "";          // id нейромережевого голосу; порожньо — голос Windows
         public int NeuralSpeaker = 0;            // диктор обраного голосу (чоловічий, жіночий…)
         public string Hand = "both";             // навчання однією рукою: both | left | right
+        public bool UseFingers = false;          // навчання під наявні пальці
+        public string Fingers = FingerProfile.AllTokens;   // наявні пальці: LP,LR,LM,LI,LT,RT,RI,RM,RR,RP
+        public bool SyncFingers = false;         // чи зберігати вибір пальців в обліковому записі Google (це дані про здоров'я)
         public string VoiceStorage = "profile";  // де лежать голоси: profile (профіль користувача) | portable (поруч з програмою)
         public string DebugVoiceManifest = "";   // прихований: адреса списку голосів для тестів
         public string LessonUk = "uk-1-1";
@@ -230,6 +233,9 @@ namespace Keybrd.Core
             NeuralVoice = Json.GetString(d, "neuralVoice", "");
             NeuralSpeaker = (int)Json.GetNumber(d, "neuralSpeaker", 0, 0, 1000);
             Hand = Json.GetString(d, "hand", "both", "both", "left", "right");
+            UseFingers = Json.GetBool(d, "useFingers", false);
+            Fingers = Json.GetString(d, "fingers", FingerProfile.AllTokens);
+            SyncFingers = Json.GetBool(d, "syncFingers", false);
             VoiceStorage = Json.GetString(d, "voiceStorage", VoiceStorage, "profile", "portable");
             DebugVoiceManifest = Json.GetString(d, "debugVoiceManifest", "");
             CustomText = Json.GetString(d, "customText", CustomText);
@@ -296,6 +302,9 @@ namespace Keybrd.Core
                 ["neuralVoice"] = NeuralVoice,
                 ["neuralSpeaker"] = NeuralSpeaker,
                 ["hand"] = Hand,
+                ["useFingers"] = UseFingers,
+                ["fingers"] = Fingers,
+                ["syncFingers"] = SyncFingers,
                 ["voiceStorage"] = VoiceStorage,
                 ["currentLesson"] = new Dictionary<string, object> { ["uk"] = LessonUk, ["en"] = LessonEn },
                 ["customText"] = CustomText,

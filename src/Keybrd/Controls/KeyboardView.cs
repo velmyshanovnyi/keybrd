@@ -315,7 +315,7 @@ namespace Keybrd.Controls
             var c = AppConfig.Current;
             string bgKey = null, fgKey = null;
             Brush bg = null, fg = null;
-            int color = KeyboardLayout.ColorIndex(cap.Def.Finger);
+            int color = KeyboardLayout.ColorIndex(KeyboardLayout.FingerOf(cap.Def.Id));
 
             if (cap.Flash == 1) { bgKey = "OkBrush"; fgKey = "AccentFgBrush"; }
             else if (cap.Flash == 2) { bgKey = "ErrorBrush"; fgKey = "AccentFgBrush"; }
@@ -345,7 +345,7 @@ namespace Keybrd.Controls
 
             // Навчання однією рукою: клавіші іншої руки приглушено, щоб було видно, чим друкувати.
             string side = KeyboardLayout.SideOf(cap.Def.Id);
-            cap.Root.Opacity = heat == null && c.Hand != "both" && side != null && side != c.Hand && !cap.Target ? 0.22 : 1;
+            cap.Root.Opacity = heat == null && !FingerProfile.Active && c.Hand != "both" && side != null && side != c.Hand && !cap.Target ? 0.22 : 1;
 
             Set(cap.Face, Border.BackgroundProperty, bgKey, bg);
             Set(cap.Bump, Border.BackgroundProperty, fgKey, fg);

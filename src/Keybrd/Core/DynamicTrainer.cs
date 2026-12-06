@@ -32,9 +32,14 @@ namespace Keybrd.Core
         /// У якому порядку відкриваються літери: основний ряд від вказівних пальців до мізинців,
         /// потім верхній і нижній ряди — так само, як у курсі уроків.
         /// </summary>
+        /// <summary>Усі літери розкладки в стандартному порядку відкриття (для обох рук).</summary>
+        public static string BaseLetters(string layout) => layout == "en" ? "fjdkslaghrueityowqpvmbncxz'" : "аовлідфжпрєенкгушцщйзхїмтиьсбчюя'ґ";
+
         public static string LetterOrder(string layout)
         {
-            string letters = layout == "en" ? "fjdkslaghrueityowqpvmbncxz'" : "аовлідфжпрєенкгушцщйзхїмтиьсбчюя'ґ";
+            // Для тих, у кого є не всі пальці, порядок будується від домашніх клавіш наявних пальців.
+            if (FingerProfile.Active) return FingerProfile.Order(layout);
+            string letters = BaseLetters(layout);
             string hand = AppConfig.Current.Hand;
             if (hand == "both") return letters + Extras;
 
@@ -45,7 +50,8 @@ namespace Keybrd.Core
         }
 
         /// <summary>Під якою назвою зберігається, скільки символів відкрито: в однорукому режимі окремо для кожної руки.</summary>
-        public static string UnlockKey(string layout) => AppConfig.Current.Hand == "both" ? layout : layout + ":" + AppConfig.Current.Hand;
+        public static string UnlockKey(string layout)
+            => FingerProfile.Active ? layout + ":p:" + FingerProfile.Key : AppConfig.Current.Hand == "both" ? layout : layout + ":" + AppConfig.Current.Hand;
 
         /// <summary>Слова словника, які можна набрати відкритим набором: у режимі однієї руки — лише її літерами.</summary>
         private static readonly Dictionary<string, string[]> HandOrderedCache = new Dictionary<string, string[]>();
@@ -53,7 +59,7 @@ namespace Keybrd.Core
         public static string[] OrderedFor(string layout)
         {
             string hand = AppConfig.Current.Hand;
-            if (hand == "both") return Ordered(layout);
+            if (hand == "both" || FingerProfile.Active) return Ordered(layout);
             string key = layout + ":" + hand;
             if (HandOrderedCache.TryGetValue(key, out var cached)) return cached;
 
@@ -116,7 +122,8 @@ namespace Keybrd.Core
         /// <summary>Слова словника від найпростішого до найскладнішого.</summary>
         public static string[] Ordered(string layout)
         {
-            if (OrderedCache.TryGetValue(layout, out var cached)) return cached;
+            string cacheKey = layout + "|" + FingerProfile.Key;   // складність слів залежить від того, якими пальцями їх друкувати
+            if (OrderedCache.TryGetValue(cacheKey, out var cached)) return cached;
             var m = LanguageModel.For(layout);
             var list = m.Words
                 .Where(w => w.Length >= 2 && w.Length <= 14 && !w.Any(char.IsUpper) && w.All(c => char.IsLetter(c) || c == '\''))
@@ -125,7 +132,7 @@ namespace Keybrd.Core
                 .OrderBy(x => x.c).ThenBy(x => x.w, StringComparer.Ordinal)
                 .Select(x => x.w)
                 .ToArray();
-            return OrderedCache[layout] = list;
+            return OrderedCache[cacheKey] = list;
         }
 
         /// <summary>Складність слова: довжина + «ціна» кожної клавіші + рідкісність сполучень.</summary>
@@ -135,6 +142,7 @@ namespace Keybrd.Core
             foreach (var ch in w)
             {
                 if (!KeyboardLayout.Find(layout, ch, out var id, out var shift)) { c += 2; continue; }
+                if (FingerProfile.Active) { c += FingerProfile.Distance(layout, id) * 0.8; if (shift) c += 1; continue; }
                 int row = KeyboardLayout.RowOf(id);
                 c += row == 2 ? 0 : row == 1 ? 0.5 : row == 3 ? 0.7 : 1.2;
                 var finger = KeyboardLayout.FingerOf(id);

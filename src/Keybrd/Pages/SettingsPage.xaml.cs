@@ -102,6 +102,9 @@ namespace Keybrd.Pages
                 if ((string)rb.Tag == c.BreakMinutes.ToString()) rb.IsChecked = true;
 
             (c.Hand == "left" ? SHandLeft : c.Hand == "right" ? SHandRight : SHandBoth).IsChecked = true;
+            UseFingers.IsChecked = c.UseFingers;
+            SyncFingers.IsChecked = c.SyncFingers;
+            RefreshFingers();
             (c.SpeedUnit == "wpm" ? UnitWpm : UnitCpm).IsChecked = true;
             AccuracySlider.Value = c.UnlockAccuracy;
             AccuracyValue.Text = $"{c.UnlockAccuracy:0}%";
@@ -167,6 +170,81 @@ namespace Keybrd.Pages
             if (syncing || FontSizeValue == null) return;
             double v = System.Math.Round(e.NewValue);
             AppConfig.Update(c => c.TextFontSize = v);
+        }
+
+        // ---------- мої пальці ----------
+
+        private readonly System.Collections.Generic.Dictionary<string, System.Windows.Controls.Primitives.ToggleButton> fingerButtons =
+            new System.Collections.Generic.Dictionary<string, System.Windows.Controls.Primitives.ToggleButton>();
+
+        private static readonly string[] LeftOrder = { "LP", "LR", "LM", "LI", "LT" }, RightOrder = { "RT", "RI", "RM", "RR", "RP" };
+
+        private static string ShortName(string token)
+        {
+            switch (token.Substring(1))
+            {
+                case "P": return "мізинець"; case "R": return "безіменний"; case "M": return "середній"; case "I": return "вказівний"; default: return "великий";
+            }
+        }
+
+        private void BuildFingerButtons()
+        {
+            if (fingerButtons.Count > 0) return;
+            foreach (var token in LeftOrder.Concat(RightOrder))
+            {
+                var b = new System.Windows.Controls.Primitives.ToggleButton { Content = ShortName(token), Margin = new Thickness(0, 0, 6, 6), Tag = token, Padding = new Thickness(1, 6, 1, 6), FontSize = 11 };
+                b.SetResourceReference(StyleProperty, "Chip");
+                b.Click += Finger_Click;
+                fingerButtons[token] = b;
+                (token[0] == 'L' ? LeftFingers : RightFingers).Children.Add(b);
+            }
+        }
+
+        private void RefreshFingers()
+        {
+            BuildFingerButtons();
+            var c = AppConfig.Current;
+            var have = new System.Collections.Generic.HashSet<string>((c.Fingers ?? "").Split(','));
+            foreach (var kv in fingerButtons) { kv.Value.IsChecked = have.Contains(kv.Key); kv.Value.IsEnabled = c.UseFingers; }
+
+            if (!c.UseFingers) FingerSummary.Text = "Увімкніть перемикач і позначте пальці, які у вас є.";
+            else if (!FingerProfile.Active) FingerSummary.Text = "Позначено всі вісім пальців: розподіл клавіш звичайний. Зніміть позначку з пальців, яких у вас немає.";
+            else
+            {
+                var lines = FingerProfile.Summary(c.Layout).Select(kv => $"{kv.Key}: {kv.Value}");
+                FingerSummary.Text = "Клавіші розподілено так (" + KeyboardLayout.ShortName(c.Layout) + "):\n" + string.Join("\n", lines);
+            }
+        }
+
+        private void Finger_Click(object sender, RoutedEventArgs e)
+        {
+            if (syncing) return;
+            var have = new System.Collections.Generic.HashSet<string>(fingerButtons.Where(kv => kv.Value.IsChecked == true).Select(kv => kv.Key));
+            // Потрібен хоча б один палець, крім великих: інакше нічим друкувати літери.
+            if (!have.Any(t => t != "LT" && t != "RT"))
+            {
+                RefreshFingers();
+                FingerSummary.Text = "Має лишитися хоча б один палець, крім великого.";
+                return;
+            }
+            string value = string.Join(",", FingerProfile.AllTokenList.Where(have.Contains));
+            if (AppConfig.Current.Fingers != value) AppConfig.Update(c => c.Fingers = value);
+        }
+
+        private void UseFingers_Click(object sender, RoutedEventArgs e)
+        {
+            if (syncing) return;
+            bool on = UseFingers.IsChecked == true;
+            AppConfig.Update(c => c.UseFingers = on);
+        }
+
+        private void AllFingers_Click(object sender, RoutedEventArgs e) => AppConfig.Update(c => c.Fingers = FingerProfile.AllTokens);
+
+        private void SyncFingers_Click(object sender, RoutedEventArgs e)
+        {
+            if (syncing) return;
+            bool on = SyncFingers.IsChecked == true;
+            AppConfig.Update(c => c.SyncFingers = on);
         }
 
         private void SettingsHand_Checked(object sender, RoutedEventArgs e)

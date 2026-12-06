@@ -169,6 +169,9 @@ namespace Keybrd.Core
 
         // ---------- config.json ----------
 
+        /// <summary>Вибір пальців: у хмару йде лише тоді, коли користувач сам поставив для цього окрему галочку.</summary>
+        private static readonly string[] HealthKeys = { "fingers", "useFingers", "syncFingers" };
+
         /// <summary>Ключі, що лишаються місцевими на кожному комп'ютері.</summary>
         private static readonly string[] LocalOnly = { "window", "debugLog", "debugDayOffset" };
 
@@ -184,6 +187,8 @@ namespace Keybrd.Core
             var result = new Dictionary<string, object>();
             foreach (var kv in b) if (!LocalOnly.Contains(kv.Key)) result[kv.Key] = kv.Value;
             foreach (var key in LocalOnly) if (a.TryGetValue(key, out var v)) result[key] = v;
+            // Вибір пальців — відомості про здоров'я: у хмарі його може не бути (за замовчуванням не зберігається), тоді лишається місцевий.
+            foreach (var key in HealthKeys) if (!result.ContainsKey(key) && a.TryGetValue(key, out var hv)) result[key] = hv;
             return W(result);
         }
 
@@ -194,6 +199,7 @@ namespace Keybrd.Core
             if (a == null) return json;
             var result = new Dictionary<string, object>();
             foreach (var kv in a) if (!LocalOnly.Contains(kv.Key)) result[kv.Key] = kv.Value;
+            if (!Json.GetBool(a, "syncFingers", false)) { result.Remove("fingers"); result.Remove("useFingers"); }
             return W(result);
         }
     }

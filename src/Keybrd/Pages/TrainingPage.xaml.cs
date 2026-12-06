@@ -68,6 +68,7 @@ namespace Keybrd.Pages
             syncing = true;
             (c.Layout == "en" ? LayoutEn : LayoutUk).IsChecked = true;
             (c.Hand == "left" ? HandLeft : c.Hand == "right" ? HandRight : HandBoth).IsChecked = true;
+            HandBoth.IsEnabled = HandLeft.IsEnabled = HandRight.IsEnabled = !FingerProfile.Active;   // свої пальці важливіші за вибір руки
             ChipFocus.IsChecked = c.FocusMode;
             ChipLine.IsChecked = c.SingleLine;
             ChipHide.IsChecked = c.AutoHideKeyboard;
@@ -86,8 +87,9 @@ namespace Keybrd.Pages
             if (!c.Voice) Speech.Stop();
 
             var wanted = Course.Find(c.LessonFor(c.Layout)) ?? StatsStore.FirstOpen(c.Layout);
-            bool handChanged = lastHand != c.Hand;
-            lastHand = c.Hand;
+            string handKey = c.Hand + "|" + FingerProfile.Key;
+            bool handChanged = lastHand != handKey;
+            lastHand = handKey;
             if (session == null || lesson == null || lesson.Id != wanted.Id || session.Layout != c.Layout || handChanged)
             {
                 FinishEndless(false); // зберегти урок без зупинки, перш ніж перемикатися
@@ -103,7 +105,7 @@ namespace Keybrd.Pages
         }
 
         private string lastHand = "both";
-        private static bool HandMode => AppConfig.Current.Hand != "both";
+        private static bool HandMode => AppConfig.Current.Hand != "both" || FingerProfile.Active;
         private const int DelId = 0x53 | 0x100;
 
         private void Hand_Checked(object sender, RoutedEventArgs e)

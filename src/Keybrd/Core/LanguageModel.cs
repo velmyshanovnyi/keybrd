@@ -108,6 +108,27 @@ namespace Keybrd.Core
             return Math.Min(3, Math.Log10(maxBigram / w));
         }
 
+        private Dictionary<char, double> letterWeights;
+
+        /// <summary>Наскільки часта літера в мові (сума ваг слів, у яких вона є; часті слова важать більше).</summary>
+        public double LetterWeight(char c)
+        {
+            if (letterWeights == null)
+            {
+                letterWeights = new Dictionary<char, double>();
+                foreach (var raw in Words)
+                {
+                    double weight = frequentSet.Contains(raw) ? FrequentWeight : 1;
+                    foreach (char ch in raw.ToLowerInvariant())
+                        if (char.IsLetter(ch) || ch == '\'') letterWeights[ch] = (letterWeights.TryGetValue(ch, out var v) ? v : 0) + weight;
+                }
+            }
+            return letterWeights.TryGetValue(c, out var w) ? w : 0;
+        }
+
+        /// <summary>Вага пари літер у словах мови (0 — такої пари немає).</summary>
+        public double BigramWeight(string pair) => bigrams.TryGetValue(pair, out var v) ? v : 0;
+
         public bool IsFrequent(string word) => frequentSet.Contains(word);
         public bool IsVowel(char c) => Vowels.IndexOf(c) >= 0;
 

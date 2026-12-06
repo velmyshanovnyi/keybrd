@@ -188,7 +188,15 @@ namespace Keybrd.Core
             return m;
         }
 
-        public static Finger FingerOf(int id) => Fingers.TryGetValue(id, out var f) ? f : Finger.None;
+        /// <summary>Індивідуальний розподіл клавіш між пальцями (для тих, у кого є не всі пальці); null — стандартний.</summary>
+        public static Func<int, Finger?> FingerOverride;
+
+        public static Finger FingerOf(int id)
+        {
+            var custom = FingerOverride?.Invoke(id);
+            if (custom.HasValue) return custom.Value;
+            return Fingers.TryGetValue(id, out var f) ? f : Finger.None;
+        }
 
         /// <summary>Індекс кольору: однакові пальці обох рук мають один колір, вказівні — різні.</summary>
         public static int ColorIndex(Finger f)
