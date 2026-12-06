@@ -164,7 +164,7 @@ namespace Keybrd.Pages
             bool intro = first || fresh != lastFresh;   // розминка — лише коли з'явилась нова літера
             lastFresh = fresh;
             // Порція з новою літерою коротша: швидше видно, чи літера закріпилась, і можна відкривати наступну.
-            return DynamicTrainer.Generate(lay, intro && !first ? 80 : lesson.Length, intro);
+            return DynamicTrainer.Generate(lay, intro && !first ? 80 : lesson.Length, intro, first ? null : session?.Text);
         }
 
         private string StreamName()

@@ -98,14 +98,17 @@ namespace Keybrd.Core
         private static string Build(IEnumerable<string> head, Func<string> next, int length)
         {
             var sb = new StringBuilder();
-            string prev = null, prev2 = null;
+            // Те саме слово не йде підряд більше, ніж дозволено в налаштуваннях (типово двічі).
+            int limit = AppConfig.Current.RepeatLimit, run = 0;
+            string prev = null;
             void Append(string t)
             {
                 if (string.IsNullOrEmpty(t)) return;
-                if (t == prev && t == prev2) return;
+                int now = t == prev ? run + 1 : 1;
+                if (now > limit) return;
                 if (sb.Length > 0) sb.Append(' ');
                 sb.Append(t);
-                prev2 = prev; prev = t;
+                prev = t; run = now;
             }
             foreach (var t in head) Append(t);
             int guard = 0;

@@ -108,6 +108,7 @@ namespace Keybrd.Pages
             CheckUpdates.IsChecked = c.CheckUpdates;
             if (Updater.Newer != null) ShowUpdate(Updater.Newer);
 
+            if (!RepeatBox.IsKeyboardFocusWithin) RepeatBox.Text = c.RepeatLimit.ToString();
             StrictShift.IsChecked = c.StrictShift;
             FixMode.IsChecked = c.FixMode;
             Metronome.IsChecked = c.Metronome;
@@ -164,6 +165,34 @@ namespace Keybrd.Pages
             if (syncing || FontSizeValue == null) return;
             double v = System.Math.Round(e.NewValue);
             AppConfig.Update(c => c.TextFontSize = v);
+        }
+
+        // ---------- повтори підряд ----------
+
+        private void Repeat_Preview(object sender, System.Windows.Input.TextCompositionEventArgs e)
+        {
+            foreach (var ch in e.Text) if (!char.IsDigit(ch)) { e.Handled = true; return; }
+        }
+
+        private void Repeat_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            if (e.Key != System.Windows.Input.Key.Enter) return;
+            CommitRepeat();
+            System.Windows.Input.Keyboard.ClearFocus();
+            e.Handled = true;
+        }
+
+        private void Repeat_LostFocus(object sender, RoutedEventArgs e) => CommitRepeat();
+
+        /// <summary>Число від 1 до 99; порожнє чи хибне значення повертає попереднє.</summary>
+        private void CommitRepeat()
+        {
+            if (syncing) return;
+            int now = AppConfig.Current.RepeatLimit;
+            if (!int.TryParse(RepeatBox.Text, out int v)) v = now;
+            v = System.Math.Max(1, System.Math.Min(99, v));
+            RepeatBox.Text = v.ToString();
+            if (v != now) AppConfig.Update(c => c.RepeatLimit = v);
         }
 
         private void Target_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)

@@ -245,6 +245,18 @@
                     </CheckBox>
 
                     <Border Style="{StaticResource Divider}"/>
+                    <DockPanel>
+                        <TextBox x:Name="RepeatBox" DockPanel.Dock="Right" Style="{StaticResource InputBox}" Width="64" MaxLength="2"
+                                 TextAlignment="Center" VerticalAlignment="Center"
+                                 PreviewTextInput="Repeat_Preview" KeyDown="Repeat_KeyDown" LostFocus="Repeat_LostFocus"/>
+                        <StackPanel>
+                            <TextBlock Text="Повтори слова підряд" FontWeight="SemiBold"/>
+                            <TextBlock Text="Скільки разів те саме слово чи фраза може йти підряд. Типово 2. Більше число — слово набирається кілька разів поспіль (до 99), це виробляє м’язову пам’ять; 1 — без повторів підряд. Діє в динамічному навчанні, «Без зупинки» і щоденному занятті."
+                                       Style="{StaticResource Muted}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <Border Style="{StaticResource Divider}"/>
                     <TextBlock Text="Денна ціль" FontWeight="SemiBold"/>
                     <TextBlock Text="Стільки триває «Щоденне заняття». Короткі заняття щодня дають більше, ніж довгі зрідка." Style="{StaticResource Muted}" Margin="0,2,0,10"/>
                     <WrapPanel>

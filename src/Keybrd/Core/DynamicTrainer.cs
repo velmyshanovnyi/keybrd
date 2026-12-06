@@ -187,7 +187,31 @@ namespace Keybrd.Core
         public static string Generate(Lesson l) => Generate(l.Layout, l.Length, true);
 
         /// <param name="intro">Чи починати з розминки на нові літери (у режимі без зупинки — лише коли з'явилась нова літера).</param>
-        public static string Generate(string layout, int length, bool intro)
+        /// <summary>
+        /// Скільки однакових слів стоїть наприкінці тексту підряд і яке це слово. Потрібно, щоб ліміт повторів
+        /// діяв і на стику двох порцій тексту.
+        /// </summary>
+        private static int TailRun(string text, out string last)
+        {
+            int end = text.Length;
+            while (end > 0 && text[end - 1] == ' ') end--;
+            last = null;
+            int run = 0;
+            while (end > 0 && run < 200)
+            {
+                int start = text.LastIndexOf(' ', end - 1) + 1;
+                string tok = text.Substring(start, end - start);
+                if (last == null) last = tok;
+                if (tok != last) break;
+                run++;
+                end = start;
+                while (end > 0 && text[end - 1] == ' ') end--;
+            }
+            return run;
+        }
+
+        /// <param name="before">Текст, що вже набирається (порція дописується до нього): ліміт повторів враховує його кінець.</param>
+        public static string Generate(string layout, int length, bool intro, string before = null)
         {
 
             var m = LanguageModel.For(layout);
@@ -250,14 +274,23 @@ namespace Keybrd.Core
             }
 
             var sb = new StringBuilder();
-            string prev = null, prev2 = null;
+            // Скільки разів те саме слово чи фраза може йти підряд — налаштування (типово 2, від 1 до 99).
+            int limit = AppConfig.Current.RepeatLimit, run = 0;
+            // Коли ліміт більший за 2, кожне слово «в роботі» друкується підряд стільки разів, скільки дозволено:
+            // так виробляється м'язова пам'ять. Типові 2 лишають поведінку як раніше (слова йдуть двічі за порцію, але не підряд).
+            int rep = limit > 2 ? limit : 1;
+            string prev = null;
+            if (!string.IsNullOrEmpty(before)) run = TailRun(before, out prev);
             void Append(string t)
             {
-                if (string.IsNullOrEmpty(t) || (t == prev && t == prev2)) return;
+                if (string.IsNullOrEmpty(t)) return;
+                int now = t == prev ? run + 1 : 1;
+                if (now > limit) return;
                 if (sb.Length > 0) sb.Append(' ');
                 sb.Append(t);
-                prev2 = prev; prev = t;
+                prev = t; run = now;
             }
+            void Repeat(string t, int times) { for (int i = 0; i < times; i++) Append(t); }
 
             // Початок: нова літера кілька разів, її сполучення з уже знайомими, часті склади двічі.
             if (intro && fresh.Length > 0 && fresh.Length <= 3)
@@ -270,7 +303,7 @@ namespace Keybrd.Core
                     char k = fresh[0];
                     foreach (var other in letters.Where(c => c != k).Take(2)) { Append($"{k}{other}"); Append($"{other}{k}"); }
                 }
-                foreach (var s in syllables.Take(4)) { Append(s); Append(s); }
+                foreach (var s in syllables.Take(4)) Repeat(s, limit);
             }
 
             // Щойно відкритий розділовий знак (або Shift): коротка розминка, щоб запам'ятати, де він.
@@ -296,8 +329,8 @@ namespace Keybrd.Core
             // Слабкі сполучення: пара літер двічі і два простих слова з нею, теж двічі.
             foreach (var g in focus.Take(2))
             {
-                if (g.Length == 2) { Append(g); Append(g); }
-                foreach (var w in focusWords[g].OrderBy(_ => Rnd.Next()).Take(2)) { Append(w); Append(w); }
+                if (g.Length == 2) Repeat(g, limit);
+                foreach (var w in focusWords[g].OrderBy(_ => Rnd.Next()).Take(2)) Repeat(w, limit);
             }
 
             // Основна частина. Поки справжніх слів мало (перші літери) — більше комбінацій і складів.
@@ -335,14 +368,14 @@ namespace Keybrd.Core
                     if (targets.Count < 3) Refill();
                     var sentence = SentenceBuilder.Build(layout, letters, symbols, freshAll, targets,
                         !lastFrame, w => IsKnown(w, known, gramStates), out bool frame);
-                    if (sentence != null) { lastFrame = frame; Append(sentence); continue; }
+                    if (sentence != null) { lastFrame = frame; Repeat(sentence, rep); continue; }
                     if (sentences && targets.Count > 0)
                     {
                         // Речення не склалося — слово окремим «реченням», щоб текст лишався схожим на людський.
                         string word = targets[0];
                         targets.RemoveAt(0);
                         if (symbols.IndexOf(SentenceBuilder.ShiftKey) >= 0) word = char.ToUpper(word[0]) + word.Substring(1);
-                        Append(word + ".");
+                        Repeat(word + ".", rep);
                         continue;
                     }
                 }
@@ -352,7 +385,7 @@ namespace Keybrd.Core
                 {
                     var g = focus[Rnd.Next(focus.Count)];
                     var list = focusWords[g];
-                    Append(list.Count > 0 ? list[Rnd.Next(list.Count)] : g);
+                    Repeat(list.Count > 0 ? list[Rnd.Next(list.Count)] : g, rep);
                 }
                 else if (review.Count > 0 && r > 0.65)
                 {
@@ -361,12 +394,12 @@ namespace Keybrd.Core
                 }
                 else if (bag.Count == 0 || Rnd.NextDouble() < drillShare)
                 {
-                    Append(Drill());
+                    Repeat(Drill(), rep);
                 }
                 else
                 {
                     if (next >= bag.Count) { bag = active.OrderBy(_ => Rnd.Next()).ToList(); next = 0; }
-                    Append(bag[next++]);
+                    Repeat(bag[next++], rep);
                 }
             }
             return sb.ToString();
